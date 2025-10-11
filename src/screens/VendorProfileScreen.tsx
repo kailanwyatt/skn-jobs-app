@@ -39,14 +39,17 @@ export const VendorProfileScreen: React.FC<VendorProfileScreenProps> = ({
     });
   };
 
-  const handleViewService = (serviceId: string) => {
-    navigation.navigate('ServiceDetails', { serviceId });
+  const handleViewService = (serviceId: string, serviceTitle: string) => {
+    navigation.navigate('ServiceDetails', { 
+      serviceId,
+      serviceTitle 
+    });
   };
 
   const renderService = ({ item }: { item: any }) => (
     <TouchableOpacity
       style={styles.serviceCard}
-      onPress={() => handleViewService(item.id)}
+      onPress={() => handleViewService(item.id, item.title)}
     >
       <Image source={{ uri: item.images[0] }} style={styles.serviceImage} />
       <View style={styles.serviceContent}>

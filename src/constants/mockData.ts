@@ -108,6 +108,84 @@ export const MOCK_USERS: User[] = [
     rating: 4.5,
     totalJobs: 12,
     joinedDate: '2023-07-18'
+  },
+  {
+    id: '5',
+    phone: '+1-869-555-0105',
+    name: 'Emma Davis',
+    email: 'emma.d@email.com',
+    profilePhoto: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150',
+    bio: 'Professional gardener and landscaper. Creating beautiful outdoor spaces.',
+    location: 'nevis',
+    role: 'provider',
+    rating: 4.6,
+    totalJobs: 67,
+    joinedDate: '2023-02-14'
+  },
+  {
+    id: '6',
+    phone: '+1-869-555-0106',
+    name: 'James Wilson',
+    email: 'james.w@email.com',
+    profilePhoto: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150',
+    bio: 'Experienced plumber and general contractor. Quality work guaranteed.',
+    location: 'both',
+    role: 'provider',
+    rating: 4.8,
+    totalJobs: 94,
+    joinedDate: '2023-04-08'
+  },
+  {
+    id: '7',
+    phone: '+1-869-555-0107',
+    name: 'Maria Garcia',
+    email: 'maria.g@email.com',
+    profilePhoto: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+    bio: 'Professional chef and caterer. Delicious meals for any occasion.',
+    location: 'st_kitts',
+    role: 'provider',
+    rating: 4.9,
+    totalJobs: 56,
+    joinedDate: '2023-06-20'
+  },
+  {
+    id: '8',
+    phone: '+1-869-555-0108',
+    name: 'Robert Taylor',
+    email: 'robert.t@email.com',
+    profilePhoto: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150',
+    bio: 'Looking for home improvement services.',
+    location: 'nevis',
+    role: 'client',
+    rating: 4.3,
+    totalJobs: 8,
+    joinedDate: '2023-08-12'
+  },
+  {
+    id: '9',
+    phone: '+1-869-555-0109',
+    name: 'Jennifer Lee',
+    email: 'jennifer.l@email.com',
+    profilePhoto: 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=150',
+    bio: 'Professional photographer specializing in events and portraits.',
+    location: 'both',
+    role: 'provider',
+    rating: 4.7,
+    totalJobs: 78,
+    joinedDate: '2023-03-05'
+  },
+  {
+    id: '10',
+    phone: '+1-869-555-0110',
+    name: 'Christopher Moore',
+    email: 'chris.m@email.com',
+    profilePhoto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
+    bio: 'Handyman and furniture assembly specialist. Quick and reliable service.',
+    location: 'st_kitts',
+    role: 'provider',
+    rating: 4.5,
+    totalJobs: 43,
+    joinedDate: '2023-09-15'
   }
 ];
 
@@ -180,8 +258,8 @@ export const MOCK_SERVICES: Service[] = [
     subcategory: 'Landscaping',
     price: 45,
     priceType: 'hourly',
-    provider: MOCK_USERS[0],
-    location: 'st_kitts',
+    provider: MOCK_USERS[4],
+    location: 'nevis',
     images: [
       'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400',
       'https://images.unsplash.com/photo-1585320806297-7484baaeb358?w=400'
@@ -191,6 +269,120 @@ export const MOCK_SERVICES: Service[] = [
     reviewsCount: 12,
     featured: false,
     createdAt: '2023-11-30'
+  },
+  {
+    id: '5',
+    title: 'Plumbing Services',
+    description: 'Expert plumbing services for repairs, installations, and maintenance. Available 24/7 for emergencies.',
+    category: 'tradesman',
+    subcategory: 'Plumbing',
+    price: 75,
+    priceType: 'hourly',
+    provider: MOCK_USERS[5],
+    location: 'both',
+    images: [
+      'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=400'
+    ],
+    availability: 'available',
+    rating: 4.8,
+    reviewsCount: 31,
+    featured: true,
+    createdAt: '2023-12-02'
+  },
+  {
+    id: '6',
+    title: 'Professional Catering',
+    description: 'Delicious catering services for events, parties, and special occasions. Custom menus available.',
+    category: 'events-photography',
+    subcategory: 'Catering',
+    price: 25,
+    priceType: 'per_person',
+    provider: MOCK_USERS[6],
+    location: 'st_kitts',
+    images: [
+      'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=400'
+    ],
+    availability: 'available',
+    rating: 4.9,
+    reviewsCount: 42,
+    featured: true,
+    createdAt: '2023-11-25'
+  },
+  {
+    id: '7',
+    title: 'Event Photography',
+    description: 'Professional event photography for corporate events, parties, and special occasions.',
+    category: 'events-photography',
+    subcategory: 'Photography & Video',
+    price: 200,
+    priceType: 'fixed',
+    provider: MOCK_USERS[8],
+    location: 'both',
+    images: [
+      'https://images.unsplash.com/photo-1519741497674-611481863552?w=400'
+    ],
+    availability: 'available',
+    rating: 4.7,
+    reviewsCount: 28,
+    featured: false,
+    createdAt: '2023-12-03'
+  },
+  {
+    id: '8',
+    title: 'Furniture Assembly',
+    description: 'Professional furniture assembly service. IKEA, Wayfair, and all major brands. Quick and reliable.',
+    category: 'tradesman',
+    subcategory: 'Furniture Assembly',
+    price: 40,
+    priceType: 'hourly',
+    provider: MOCK_USERS[9],
+    location: 'st_kitts',
+    images: [
+      'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400'
+    ],
+    availability: 'available',
+    rating: 4.5,
+    reviewsCount: 19,
+    featured: false,
+    createdAt: '2023-12-07'
+  },
+  {
+    id: '9',
+    title: 'Spring Cleaning Service',
+    description: 'Deep spring cleaning service including windows, carpets, and detailed sanitization.',
+    category: 'home-garden',
+    subcategory: 'Spring Cleaning',
+    price: 150,
+    priceType: 'fixed',
+    provider: MOCK_USERS[0],
+    location: 'st_kitts',
+    images: [
+      'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400'
+    ],
+    availability: 'available',
+    rating: 4.8,
+    reviewsCount: 15,
+    featured: false,
+    createdAt: '2023-12-08'
+  },
+  {
+    id: '10',
+    title: 'Handyman Services',
+    description: 'General handyman services for home repairs, installations, and maintenance tasks.',
+    category: 'tradesman',
+    subcategory: 'Handyman Services',
+    price: 50,
+    priceType: 'hourly',
+    provider: MOCK_USERS[9],
+    location: 'st_kitts',
+    images: [
+      'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400'
+    ],
+    availability: 'available',
+    rating: 4.6,
+    reviewsCount: 24,
+    featured: false,
+    createdAt: '2023-12-09'
   }
 ];
 
@@ -247,6 +439,125 @@ export const MOCK_JOBS: Job[] = [
     status: 'open',
     applicationsCount: 2,
     createdAt: '2023-12-12'
+  },
+  {
+    id: '4',
+    title: 'Garden Landscaping Project',
+    description: 'Need professional landscaper to redesign backyard garden. Includes planting, mulching, and irrigation setup.',
+    category: 'home-garden',
+    subcategory: 'Landscaping',
+    budget: 500,
+    budgetType: 'fixed',
+    client: MOCK_USERS[7],
+    location: 'nevis',
+    images: [
+      'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400'
+    ],
+    status: 'open',
+    applicationsCount: 4,
+    createdAt: '2023-12-11'
+  },
+  {
+    id: '5',
+    title: 'Plumbing Emergency Repair',
+    description: 'Urgent plumbing repair needed for burst pipe. Need immediate attention and professional repair service.',
+    category: 'tradesman',
+    subcategory: 'Plumbing',
+    budget: 150,
+    budgetType: 'fixed',
+    client: MOCK_USERS[7],
+    location: 'both',
+    images: [
+      'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=400'
+    ],
+    status: 'open',
+    applicationsCount: 2,
+    createdAt: '2023-12-13'
+  },
+  {
+    id: '6',
+    title: 'Event Catering Required',
+    description: 'Need catering service for corporate event with 50 guests. Looking for professional catering with diverse menu options.',
+    category: 'events-photography',
+    subcategory: 'Catering',
+    budget: 1200,
+    budgetType: 'fixed',
+    client: MOCK_USERS[3],
+    location: 'st_kitts',
+    images: [
+      'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=400'
+    ],
+    status: 'open',
+    applicationsCount: 3,
+    createdAt: '2023-12-09'
+  },
+  {
+    id: '7',
+    title: 'Furniture Assembly Help',
+    description: 'Need help assembling IKEA furniture including bed frame, dresser, and desk. Tools provided.',
+    category: 'tradesman',
+    subcategory: 'Furniture Assembly',
+    budget: 80,
+    budgetType: 'fixed',
+    client: MOCK_USERS[7],
+    location: 'st_kitts',
+    images: [
+      'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400'
+    ],
+    status: 'open',
+    applicationsCount: 1,
+    createdAt: '2023-12-14'
+  },
+  {
+    id: '8',
+    title: 'Spring Cleaning Service',
+    description: 'Looking for comprehensive spring cleaning service for 3-bedroom house. Include deep cleaning of all areas.',
+    category: 'home-garden',
+    subcategory: 'Spring Cleaning',
+    budget: 200,
+    budgetType: 'fixed',
+    client: MOCK_USERS[3],
+    location: 'nevis',
+    images: [
+      'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400'
+    ],
+    status: 'open',
+    applicationsCount: 5,
+    createdAt: '2023-12-06'
+  },
+  {
+    id: '9',
+    title: 'Handyman for Home Repairs',
+    description: 'Multiple small repairs needed around the house including door adjustments, cabinet fixes, and minor installations.',
+    category: 'tradesman',
+    subcategory: 'Handyman Services',
+    budget: 120,
+    budgetType: 'fixed',
+    client: MOCK_USERS[7],
+    location: 'both',
+    images: [
+      'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400'
+    ],
+    status: 'open',
+    applicationsCount: 2,
+    createdAt: '2023-12-15'
+  },
+  {
+    id: '10',
+    title: 'Event Photography Needed',
+    description: 'Need professional photographer for birthday party event. Looking for candid and posed shots.',
+    category: 'events-photography',
+    subcategory: 'Photography & Video',
+    budget: 300,
+    budgetType: 'fixed',
+    client: MOCK_USERS[3],
+    location: 'st_kitts',
+    images: [
+      'https://images.unsplash.com/photo-1519741497674-611481863552?w=400'
+    ],
+    status: 'open',
+    applicationsCount: 3,
+    createdAt: '2023-12-16'
   }
 ];
 

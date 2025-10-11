@@ -43,7 +43,10 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
   };
 
   const handleViewProfile = () => {
-    navigation.navigate('VendorProfile', { vendorId: service.provider.id });
+    navigation.navigate('VendorProfile', { 
+      vendorId: service.provider.id,
+      vendorName: service.provider.name 
+    });
   };
 
   return (

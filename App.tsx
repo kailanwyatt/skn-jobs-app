@@ -8,6 +8,9 @@ import { Ionicons } from '@expo/vector-icons';
 // Context
 import { AppProvider, useApp } from './src/contexts/AppContext';
 
+// Utils
+import { ENV } from './src/utils/env';
+
 // Screens
 import { AuthScreen } from './src/screens/AuthScreen';
 import { LandingPage } from './src/screens/LandingPage';
@@ -17,6 +20,14 @@ import { ServiceDetailsScreen } from './src/screens/ServiceDetailsScreen';
 import { JobDetailsScreen } from './src/screens/JobDetailsScreen';
 import { VendorProfileScreen } from './src/screens/VendorProfileScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
+import { PostJobScreen } from './src/screens/PostJobScreen';
+import { CreateServiceScreen } from './src/screens/CreateServiceScreen';
+import { JobsScreen } from './src/screens/JobsScreen';
+import { ServicesScreen } from './src/screens/ServicesScreen';
+import { WorkersScreen } from './src/screens/WorkersScreen';
+import { MessagesScreen } from './src/screens/MessagesScreen';
+import { ChatScreen } from './src/screens/ChatScreen';
+import { SearchResultsScreen } from './src/screens/SearchResultsScreen';
 
 // Components
 import { IslandToggle } from './src/components/IslandToggle';
@@ -75,7 +86,7 @@ const MainTabNavigator = () => {
       />
       <Tab.Screen
         name="Jobs"
-        component={CategoriesScreen}
+        component={JobsScreen}
         options={{
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons 
@@ -89,7 +100,7 @@ const MainTabNavigator = () => {
       />
       <Tab.Screen
         name="Workers"
-        component={CategoriesScreen}
+        component={WorkersScreen}
         options={{
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons 
@@ -103,7 +114,7 @@ const MainTabNavigator = () => {
       />
       <Tab.Screen
         name="Services"
-        component={CategoriesScreen}
+        component={ServicesScreen}
         options={{
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons 
@@ -116,17 +127,17 @@ const MainTabNavigator = () => {
         }}
       />
       <Tab.Screen
-        name="Message"
+        name="Profile"
         component={ProfileScreen}
         options={{
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons 
-              name={focused ? "chatbubble" : "chatbubble-outline"} 
+              name={focused ? "person" : "person-outline"} 
               size={size} 
               color={color} 
             />
           ),
-          tabBarLabel: 'Message',
+          tabBarLabel: 'Profile',
         }}
       />
     </Tab.Navigator>
@@ -156,29 +167,77 @@ const AppNavigator = () => {
         name="CategoryDetails"
         component={CategoryDetailsScreen}
         options={({ route }) => ({
-          title: 'Category Details',
-          headerRight: () => <IslandToggle style={{ marginRight: 16 }} />,
+          title: (route.params as any)?.categoryName || 'Category Details',
         })}
       />
       <Stack.Screen
         name="ServiceDetails"
         component={ServiceDetailsScreen}
-        options={{
-          title: 'Service Details',
-        }}
+        options={({ route }) => ({
+          title: (route.params as any)?.serviceTitle || 'Service Details',
+        })}
       />
       <Stack.Screen
         name="JobDetails"
         component={JobDetailsScreen}
-        options={{
-          title: 'Job Details',
-        }}
+        options={({ route }) => ({
+          title: (route.params as any)?.jobTitle || 'Job Details',
+        })}
       />
       <Stack.Screen
         name="VendorProfile"
         component={VendorProfileScreen}
+        options={({ route }) => ({
+          title: (route.params as any)?.vendorName || 'Vendor Profile',
+        })}
+      />
+      <Stack.Screen
+        name="PostJob"
+        component={PostJobScreen}
         options={{
-          title: 'Vendor Profile',
+          title: 'Post a Job',
+        }}
+      />
+      <Stack.Screen
+        name="CreateService"
+        component={CreateServiceScreen}
+        options={{
+          title: 'Create Service',
+        }}
+      />
+      <Stack.Screen
+        name="Chat"
+        component={ChatScreen}
+        options={{
+          title: 'Chat',
+        }}
+      />
+      <Stack.Screen
+        name="Categories"
+        component={CategoriesScreen}
+        options={{
+          title: 'Categories',
+        }}
+      />
+      <Stack.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{
+          title: 'Profile',
+        }}
+      />
+      <Stack.Screen
+        name="Messages"
+        component={MessagesScreen}
+        options={{
+          title: 'Messages',
+        }}
+      />
+      <Stack.Screen
+        name="SearchResults"
+        component={SearchResultsScreen as any}
+        options={{
+          title: 'Search Results',
         }}
       />
     </Stack.Navigator>
@@ -196,6 +255,7 @@ const LoadingScreen = () => (
 // App Content Component (inside AppProvider)
 const AppContent = () => {
   const [isLoading, setIsLoading] = useState(true);
+  const { isAuthenticated, user } = useApp();
 
   useEffect(() => {
     // Simulate loading time
@@ -208,6 +268,19 @@ const AppContent = () => {
 
   if (isLoading) {
     return <LoadingScreen />;
+  }
+
+  // Show authentication screen if no user is authenticated
+  // Skip authentication in development mode if dev bypass is enabled
+  if ((!isAuthenticated || !user) && !(ENV.IS_DEV && ENV.ENABLE_DEV_BYPASS)) {
+    return (
+      <AuthScreen 
+        onAuthSuccess={() => {
+          // Authentication success is handled by AuthScreen
+          // The context will be updated automatically
+        }} 
+      />
+    );
   }
 
   return (

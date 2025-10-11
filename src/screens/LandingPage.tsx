@@ -9,10 +9,13 @@ import {
   Dimensions,
   TextInput,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
-import { MOCK_SERVICES, MOCK_CATEGORIES } from '../constants/mockData';
+import { MOCK_SERVICES, MOCK_CATEGORIES, MOCK_JOBS } from '../constants/mockData';
 import { IslandToggle } from '../components/IslandToggle';
+import { SearchModal } from '../components/SearchModal';
+import { SearchResult } from '../services/searchService';
 
 const { width } = Dimensions.get('window');
 
@@ -23,13 +26,20 @@ interface LandingPageProps {
 export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
   const { selectedIsland } = useApp();
   const [searchQuery, setSearchQuery] = useState('');
+  const [showSearchModal, setShowSearchModal] = useState(false);
 
   const filteredServices = MOCK_SERVICES.filter(service => {
     if (selectedIsland === 'both') return true;
     return service.location === selectedIsland || service.location === 'both';
   });
 
-  const popularServices = filteredServices.slice(0, 4);
+  const filteredJobs = MOCK_JOBS.filter(job => {
+    if (selectedIsland === 'both') return true;
+    return job.location === selectedIsland || job.location === 'both';
+  });
+
+  const recentJobs = filteredJobs.slice(0, 3);
+  const offeredServices = filteredServices.slice(0, 3);
 
   const serviceCategories = [
     { id: 'painter', name: 'Painter', icon: 'brush-outline' },
@@ -40,8 +50,38 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
     { id: 'gardener', name: 'Gardener', icon: 'leaf-outline' },
   ];
 
+  const handleSearchResultPress = (result: SearchResult) => {
+    switch (result.type) {
+      case 'service':
+        navigation.navigate('ServiceDetails', { 
+          serviceId: result.id,
+          serviceTitle: result.title 
+        });
+        break;
+      case 'job':
+        navigation.navigate('JobDetails', { 
+          jobId: result.id,
+          jobTitle: result.title 
+        });
+        break;
+      case 'user':
+        navigation.navigate('VendorProfile', { 
+          vendorId: result.id,
+          vendorName: result.title 
+        });
+        break;
+      case 'category':
+        navigation.navigate('CategoryDetails', { 
+          categoryId: result.category,
+          categoryName: result.title 
+        });
+        break;
+    }
+  };
+
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScrollView showsVerticalScrollIndicator={false}>
       {/* Header with User Greeting */}
       <View style={styles.header}>
         <View style={styles.userSection}>
@@ -64,6 +104,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
         <TouchableOpacity style={styles.notificationButton}>
           <Ionicons name="notifications-outline" size={24} color="#333" />
         </TouchableOpacity>
+        <TouchableOpacity 
+          style={styles.profileButton}
+          onPress={() => navigation.navigate('Profile')}
+        >
+          <Ionicons name="person-outline" size={24} color="#333" />
+        </TouchableOpacity>
       </View>
 
       {/* Island Toggle */}
@@ -72,16 +118,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
       {/* Search Section */}
       <View style={styles.searchSection}>
         <Text style={styles.searchPrompt}>What service do you want?</Text>
-        <View style={styles.searchBar}>
+        <TouchableOpacity 
+          style={styles.searchBar}
+          onPress={() => setShowSearchModal(true)}
+        >
           <TextInput
             style={styles.searchInput}
             placeholder="Search for services"
             placeholderTextColor="#999"
             value={searchQuery}
             onChangeText={setSearchQuery}
+            editable={false}
+            pointerEvents="none"
           />
           <Ionicons name="search" size={20} color="#666" />
-        </View>
+        </TouchableOpacity>
       </View>
 
       {/* Service Categories */}
@@ -97,7 +148,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
             <TouchableOpacity
               key={category.id}
               style={styles.categoryCard}
-              onPress={() => navigation.navigate('CategoryDetails', { categoryId: category.id })}
+              onPress={() => navigation.navigate('CategoryDetails', { 
+                categoryId: category.id,
+                categoryName: category.name 
+              })}
             >
               <View style={styles.categoryIcon}>
                 <Ionicons name={category.icon as any} size={24} color="#2E7D32" />
@@ -141,35 +195,145 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
         </ScrollView>
       </View>
 
-      {/* Popular Services */}
+      {/* Recent Job Requests */}
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Popular services</Text>
-          <TouchableOpacity>
+          <Text style={styles.sectionTitle}>Recent Job Requests</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('Jobs')}>
             <Text style={styles.viewAllText}>View all</Text>
           </TouchableOpacity>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.servicesScroll}>
-          {popularServices.map((service) => (
-            <TouchableOpacity
-              key={service.id}
-              style={styles.serviceCard}
-              onPress={() => navigation.navigate('ServiceDetails', { serviceId: service.id })}
-            >
-              <Image source={{ uri: service.images[0] }} style={styles.serviceImage} />
-              <View style={styles.ratingOverlay}>
-                <Ionicons name="star" size={12} color="#fff" />
-                <Text style={styles.ratingText}>{service.rating} ({service.reviewsCount})</Text>
+        {recentJobs.map((job) => (
+          <TouchableOpacity
+            key={job.id}
+            style={styles.jobCard}
+            onPress={() => navigation.navigate('JobDetails', { 
+              jobId: job.id,
+              jobTitle: job.title 
+            })}
+          >
+            <View style={styles.jobContent}>
+              <Text style={styles.jobTitle} numberOfLines={2}>{job.title}</Text>
+              <Text style={styles.jobDescription} numberOfLines={2}>{job.description}</Text>
+              <View style={styles.jobMeta}>
+                <View style={styles.jobBudget}>
+                  <Ionicons name="cash-outline" size={16} color="#2E7D32" />
+                  <Text style={styles.budgetText}>${job.budget}</Text>
+                </View>
+                <View style={styles.jobLocation}>
+                  <Ionicons name="location-outline" size={14} color="#666" />
+                  <Text style={styles.locationText}>
+                    {job.location === 'both' ? 'Both Islands' : 
+                     job.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
+                  </Text>
+                </View>
               </View>
-              <Text style={styles.serviceName}>{service.provider.name}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+              <View style={styles.jobFooter}>
+                <Text style={styles.jobDate}>
+                  {new Date(job.createdAt).toLocaleDateString()}
+                </Text>
+                <View style={styles.applicationsBadge}>
+                  <Text style={styles.applicationsText}>{job.applicationsCount} applications</Text>
+                </View>
+              </View>
+            </View>
+            {job.images && job.images.length > 0 && (
+              <Image source={{ uri: job.images[0] }} style={styles.jobImage} />
+            )}
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {/* Offered Services */}
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Offered Services</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('Services')}>
+            <Text style={styles.viewAllText}>View all</Text>
+          </TouchableOpacity>
+        </View>
+        {offeredServices.map((service) => (
+          <TouchableOpacity
+            key={service.id}
+            style={styles.serviceCard}
+            onPress={() => navigation.navigate('ServiceDetails', { 
+              serviceId: service.id,
+              serviceTitle: service.title 
+            })}
+          >
+            <View style={styles.serviceContent}>
+              <Text style={styles.serviceTitle} numberOfLines={2}>{service.title}</Text>
+              <Text style={styles.serviceDescription} numberOfLines={2}>{service.description}</Text>
+              <View style={styles.serviceMeta}>
+                <View style={styles.servicePrice}>
+                  <Ionicons name="cash-outline" size={16} color="#2E7D32" />
+                  <Text style={styles.priceText}>
+                    ${service.price} {service.priceType === 'hourly' ? '/hour' : ''}
+                  </Text>
+                </View>
+                <View style={styles.serviceRating}>
+                  <Ionicons name="star" size={14} color="#ffa726" />
+                  <Text style={styles.ratingText}>{service.rating} ({service.reviewsCount})</Text>
+                </View>
+              </View>
+              <View style={styles.serviceFooter}>
+                <Text style={styles.providerName}>by {service.provider.name}</Text>
+                <View style={styles.locationBadge}>
+                  <Text style={styles.locationBadgeText}>
+                    {service.location === 'both' ? 'Both Islands' : 
+                     service.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
+                  </Text>
+                </View>
+              </View>
+            </View>
+            {service.images && service.images.length > 0 && (
+              <Image source={{ uri: service.images[0] }} style={styles.serviceImage} />
+            )}
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {/* Quick Actions */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Quick Actions</Text>
+        <View style={styles.quickActionsGrid}>
+          <TouchableOpacity
+            style={styles.actionCard}
+            onPress={() => navigation.navigate('PostJob')}
+          >
+            <View style={styles.actionIconContainer}>
+              <Ionicons name="add-circle-outline" size={24} color="#FF6B35" />
+            </View>
+            <Text style={styles.actionTitle}>Post a Job</Text>
+            <Text style={styles.actionSubtitle}>Get help with tasks</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionCard}
+            onPress={() => navigation.navigate('CreateService')}
+          >
+            <View style={styles.actionIconContainer}>
+              <Ionicons name="briefcase-outline" size={24} color="#FF6B35" />
+            </View>
+            <Text style={styles.actionTitle}>Offer Services</Text>
+            <Text style={styles.actionSubtitle}>Earn money</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Bottom Spacing for Tab Bar */}
-      <View style={styles.bottomSpacing} />
-    </ScrollView>
+        <View style={styles.bottomSpacing} />
+      </ScrollView>
+
+      {/* Search Modal */}
+      <SearchModal
+        visible={showSearchModal}
+        onClose={() => setShowSearchModal(false)}
+        onResultPress={handleSearchResultPress}
+        initialQuery={searchQuery}
+        navigation={navigation}
+      />
+    </SafeAreaView>
   );
 };
 
@@ -182,7 +346,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: 50,
     paddingBottom: 20,
     paddingHorizontal: 20,
     backgroundColor: '#fff',
@@ -218,6 +381,10 @@ const styles = StyleSheet.create({
   },
   notificationButton: {
     padding: 8,
+  },
+  profileButton: {
+    padding: 8,
+    marginLeft: 8,
   },
   searchSection: {
     paddingHorizontal: 20,
@@ -351,42 +518,212 @@ const styles = StyleSheet.create({
     right: 20,
     zIndex: 1,
   },
-  servicesScroll: {
-    marginHorizontal: -20,
-    paddingHorizontal: 20,
+  // Job Cards
+  jobCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+    flexDirection: 'row',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 4,
   },
-  serviceCard: {
-    width: 140,
-    marginRight: 16,
+  jobContent: {
+    flex: 1,
+    marginRight: 12,
   },
-  serviceImage: {
-    width: 140,
-    height: 100,
-    borderRadius: 12,
+  jobTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 6,
+    lineHeight: 20,
+  },
+  jobDescription: {
+    fontSize: 14,
+    color: '#666',
+    marginBottom: 12,
+    lineHeight: 18,
+  },
+  jobMeta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: 8,
   },
-  ratingOverlay: {
-    position: 'absolute',
-    top: 8,
-    left: 8,
-    backgroundColor: 'rgba(0,0,0,0.7)',
+  jobBudget: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  budgetText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#2E7D32',
+    marginLeft: 4,
+  },
+  jobLocation: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  jobFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  jobDate: {
+    fontSize: 12,
+    color: '#999',
+  },
+  applicationsBadge: {
+    backgroundColor: '#f0f8f0',
     borderRadius: 12,
     paddingHorizontal: 8,
     paddingVertical: 4,
+  },
+  applicationsText: {
+    fontSize: 11,
+    color: '#2E7D32',
+    fontWeight: '500',
+  },
+  jobImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 12,
+  },
+
+  // Service Cards
+  serviceCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+    flexDirection: 'row',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  serviceContent: {
+    flex: 1,
+    marginRight: 12,
+  },
+  serviceTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 6,
+    lineHeight: 20,
+  },
+  serviceDescription: {
+    fontSize: 14,
+    color: '#666',
+    marginBottom: 12,
+    lineHeight: 18,
+  },
+  serviceMeta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  servicePrice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  priceText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#2E7D32',
+    marginLeft: 4,
+  },
+  serviceRating: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   ratingText: {
-    color: '#fff',
-    fontSize: 10,
-    fontWeight: '500',
+    fontSize: 12,
+    color: '#ffa726',
     marginLeft: 4,
-  },
-  serviceName: {
-    fontSize: 14,
     fontWeight: '500',
+  },
+  serviceFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  providerName: {
+    fontSize: 12,
+    color: '#666',
+    fontWeight: '500',
+  },
+  locationBadge: {
+    backgroundColor: '#f0f0f0',
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  locationBadgeText: {
+    fontSize: 11,
+    color: '#666',
+    fontWeight: '500',
+  },
+  serviceImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 12,
+  },
+
+  // Quick Actions
+  quickActionsGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  actionCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
+    width: (width - 60) / 2,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  actionIconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#fff5f0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  actionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
     color: '#333',
+    marginBottom: 4,
     textAlign: 'center',
+  },
+  actionSubtitle: {
+    fontSize: 13,
+    color: '#666',
+    textAlign: 'center',
+    fontWeight: '400',
   },
   bottomSpacing: {
     height: 100,
