@@ -12,7 +12,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
-import { MOCK_SERVICES, MOCK_JOBS } from '../constants/mockData';
 import { UserPreference } from '../types';
 import { IslandToggle } from '../components/IslandToggle';
 import { SearchSection } from '../components/SearchSection';
@@ -23,17 +22,17 @@ interface ServicesScreenProps {
 }
 
 export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) => {
-  const { selectedIsland } = useApp();
+  const { selectedIsland, services, jobs, loading } = useApp();
   const [userPreference, setUserPreference] = useState<UserPreference>('offering');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
-  const filteredServices = MOCK_SERVICES.filter(service => {
+  const filteredServices = services.filter(service => {
     if (selectedIsland === 'both') return true;
     return service.location === selectedIsland || service.location === 'both';
   });
 
-  const filteredJobs = MOCK_JOBS.filter(job => {
+  const filteredJobs = jobs.filter(job => {
     if (selectedIsland === 'both') return true;
     return job.location === selectedIsland || job.location === 'both';
   });

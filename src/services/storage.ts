@@ -83,6 +83,22 @@ export const StorageService = {
     }
   },
 
+  async removeUserToken(): Promise<void> {
+    try {
+      await AsyncStorage.removeItem(STORAGE_KEYS.USER_TOKEN);
+    } catch (error) {
+      console.error('Error removing user token:', error);
+    }
+  },
+
+  async removeUserData(): Promise<void> {
+    try {
+      await AsyncStorage.removeItem(STORAGE_KEYS.USER_DATA);
+    } catch (error) {
+      console.error('Error removing user data:', error);
+    }
+  },
+
   async clearUserData(): Promise<void> {
     try {
       await AsyncStorage.multiRemove([

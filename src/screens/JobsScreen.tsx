@@ -12,7 +12,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
-import { MOCK_JOBS, MOCK_SERVICES, MOCK_CATEGORIES } from '../constants/mockData';
 import { UserPreference } from '../types';
 import { IslandToggle } from '../components/IslandToggle';
 import { SearchSection } from '../components/SearchSection';
@@ -23,13 +22,13 @@ interface JobsScreenProps {
 }
 
 export const JobsScreen: React.FC<JobsScreenProps> = ({ navigation }) => {
-  const { selectedIsland } = useApp();
+  const { selectedIsland, services, jobs, categories, loading } = useApp();
   const [userPreference, setUserPreference] = useState<UserPreference>('looking');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
-  const filteredJobs = MOCK_JOBS.filter(job => {
+  const filteredJobs = jobs.filter(job => {
     const matchesIsland = selectedIsland === 'both' || 
       job.location === selectedIsland || 
       job.location === 'both';
@@ -38,7 +37,7 @@ export const JobsScreen: React.FC<JobsScreenProps> = ({ navigation }) => {
     return matchesIsland && matchesCategory;
   });
 
-  const filteredServices = MOCK_SERVICES.filter(service => {
+  const filteredServices = services.filter(service => {
     const matchesIsland = selectedIsland === 'both' || 
       service.location === selectedIsland || 
       service.location === 'both';
@@ -168,7 +167,7 @@ export const JobsScreen: React.FC<JobsScreenProps> = ({ navigation }) => {
               All
             </Text>
           </TouchableOpacity>
-          {MOCK_CATEGORIES.slice(0, 6).map((category) => (
+          {categories.slice(0, 6).map((category) => (
             <TouchableOpacity
               key={category.id}
               style={[
@@ -222,6 +221,7 @@ export const JobsScreen: React.FC<JobsScreenProps> = ({ navigation }) => {
       </View>
 
       {/* Items List */}
+      {paginatedItems.length > 0 && (
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>
@@ -281,7 +281,7 @@ export const JobsScreen: React.FC<JobsScreenProps> = ({ navigation }) => {
           </TouchableOpacity>
         ))}
       </View>
-
+      )}
       {/* Bottom Spacing */}
       {/* Pagination */}
       {totalPages > 1 && (

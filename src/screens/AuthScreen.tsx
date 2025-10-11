@@ -15,15 +15,15 @@ import { StorageService } from '../services/storage';
 import { ENV } from '../utils/env';
 
 interface AuthScreenProps {
-  onAuthSuccess: () => void;
+  navigation: any;
 }
 
-export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthSuccess }) => {
+export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
   const [isLogin, setIsLogin] = useState(true);
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const { setIsAuthenticated, setUser } = useApp();
+  const { login, register } = useApp();
 
   const isDev = ENV.IS_DEV;
 
@@ -33,7 +33,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthSuccess }) => {
       return;
     }
 
-    if (!isLogin && !password.trim()) {
+    if (!password.trim()) {
       Alert.alert('Error', 'Please enter a password');
       return;
     }
@@ -54,38 +54,23 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthSuccess }) => {
 
         await StorageService.setUserToken('dev-token');
         await StorageService.setUserData(mockUser);
-        setUser(mockUser);
-        setIsAuthenticated(true);
-        onAuthSuccess();
+        navigation.navigate('MainTabs');
         return;
       }
 
-      // TODO: Implement real authentication with WordPress API
-      // For now, simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
+      // Use real API authentication
       if (isLogin) {
-        // Login logic
-        Alert.alert('Success', 'Login successful!');
+        await login(phone.trim(), password);
       } else {
-        // Registration logic
-        Alert.alert('Success', 'Registration successful!');
+        await register({
+          name: phone.trim(),
+          email: phone.trim(),
+          password: password,
+          phone: phone.trim(),
+          location: 'both',
+        });
       }
-
-      const userData = {
-        id: 'user-1',
-        phone: phone.trim(),
-        name: phone.trim(),
-        role: 'both',
-        location: 'both',
-        joinedDate: new Date().toISOString(),
-      };
-
-      await StorageService.setUserToken('mock-token');
-      await StorageService.setUserData(userData);
-      setUser(userData);
-      setIsAuthenticated(true);
-      onAuthSuccess();
+      navigation.navigate('MainTabs');
 
     } catch (error) {
       Alert.alert('Error', 'Authentication failed. Please try again.');

@@ -16,7 +16,7 @@ interface ProfileScreenProps {
 }
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
-  const { user, setUser, setIsAuthenticated, userPreference, setUserPreference, isAuthenticated } = useApp();
+  const { user, userPreference, setUserPreference, logout, isAuthenticated } = useApp();
 
   // Redirect to AuthScreen if user is not authenticated
   useEffect(() => {
@@ -40,9 +40,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
           text: 'Logout',
           style: 'destructive',
           onPress: async () => {
-            await StorageService.clearUserData();
-            setUser(null);
-            setIsAuthenticated(false);
+            await logout();
+            navigation.navigate('Auth');
           },
         },
       ]

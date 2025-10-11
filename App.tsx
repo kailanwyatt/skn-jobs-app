@@ -151,8 +151,11 @@ const MainTabNavigator = () => {
 
 // Main Stack Navigator
 const AppNavigator = () => {
+  const { isAuthenticated, user } = useApp();
+
   return (
     <Stack.Navigator
+      initialRouteName={(!isAuthenticated || !user) && !(ENV.IS_DEV && ENV.ENABLE_DEV_BYPASS) ? "Auth" : "MainTabs"}
       screenOptions={{
         headerStyle: {
           backgroundColor: '#2E7D32',
@@ -251,6 +254,13 @@ const AppNavigator = () => {
           headerShown: false,
         }}
       />
+      <Stack.Screen
+        name="Auth"
+        component={AuthScreen}
+        options={{
+          headerShown: false,
+        }}
+      />
     </Stack.Navigator>
   );
 };
@@ -279,19 +289,6 @@ const AppContent = () => {
 
   if (isLoading) {
     return <LoadingScreen />;
-  }
-
-  // Show authentication screen if no user is authenticated
-  // Skip authentication in development mode if dev bypass is enabled
-  if ((!isAuthenticated || !user) && !(ENV.IS_DEV && ENV.ENABLE_DEV_BYPASS)) {
-    return (
-      <AuthScreen 
-        onAuthSuccess={() => {
-          // Authentication success is handled by AuthScreen
-          // The context will be updated automatically
-        }} 
-      />
-    );
   }
 
   return (

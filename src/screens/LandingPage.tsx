@@ -12,7 +12,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
-import { MOCK_SERVICES, MOCK_CATEGORIES, MOCK_JOBS } from '../constants/mockData';
 import { IslandToggle } from '../components/IslandToggle';
 import { SearchSection } from '../components/SearchSection';
 import { Header } from '../components/Header';
@@ -24,14 +23,14 @@ interface LandingPageProps {
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
-  const { selectedIsland } = useApp();
+  const { selectedIsland, services, jobs, categories, loading } = useApp();
 
-  const filteredServices = MOCK_SERVICES.filter(service => {
+  const filteredServices = services.filter(service => {
     if (selectedIsland === 'both') return true;
     return service.location === selectedIsland || service.location === 'both';
   });
 
-  const filteredJobs = MOCK_JOBS.filter(job => {
+  const filteredJobs = jobs.filter(job => {
     if (selectedIsland === 'both') return true;
     return job.location === selectedIsland || job.location === 'both';
   });
@@ -39,14 +38,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
   const recentJobs = filteredJobs.slice(0, 3);
   const offeredServices = filteredServices.slice(0, 3);
 
-  const serviceCategories = [
-    { id: 'painter', name: 'Painter', icon: 'brush-outline' },
-    { id: 'plumber', name: 'Plumber', icon: 'construct-outline' },
-    { id: 'electrician', name: 'Electrician', icon: 'flash-outline' },
-    { id: 'carpenter', name: 'Carpenter', icon: 'hammer-outline' },
-    { id: 'cleaner', name: 'Cleaner', icon: 'home-outline' },
-    { id: 'gardener', name: 'Gardener', icon: 'leaf-outline' },
-  ];
+  const serviceCategories = categories.slice(0, 6);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -61,6 +53,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
       <SearchSection navigation={navigation} />
 
       {/* Service Categories */}
+      {serviceCategories.length > 0 && (
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Service Categories</Text>
@@ -84,8 +77,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
               <Text style={styles.categoryName}>{category.name}</Text>
             </TouchableOpacity>
           ))}
-        </ScrollView>
-      </View>
+          </ScrollView>
+        </View>
+      )}
 
       {/* Promotional Banners */}
       <View style={styles.section}>
@@ -121,6 +115,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
       </View>
 
       {/* Recent Job Requests */}
+      {recentJobs.length > 0 && (
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Recent Job Requests</Text>
@@ -166,10 +161,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
               <Image source={{ uri: job.images[0] }} style={styles.jobImage} />
             )}
           </TouchableOpacity>
-        ))}
-      </View>
+          ))}
+        </View>
+      )}
 
       {/* Offered Services */}
+      {offeredServices.length > 0 && (
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Offered Services</Text>
@@ -211,8 +208,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
               <Image source={{ uri: service.images[0] }} style={styles.serviceImage} />
             )}
           </TouchableOpacity>
-        ))}
-      </View>
+          ))}
+        </View>
+      )}
 
       {/* Quick Actions */}
       <View style={styles.section}>
