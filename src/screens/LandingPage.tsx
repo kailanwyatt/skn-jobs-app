@@ -14,8 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { MOCK_SERVICES, MOCK_CATEGORIES, MOCK_JOBS } from '../constants/mockData';
 import { IslandToggle } from '../components/IslandToggle';
-import { SearchModal } from '../components/SearchModal';
-import { SearchResult } from '../services/searchService';
+import { SearchSection } from '../components/SearchSection';
 
 const { width } = Dimensions.get('window');
 
@@ -25,8 +24,6 @@ interface LandingPageProps {
 
 export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
   const { selectedIsland } = useApp();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [showSearchModal, setShowSearchModal] = useState(false);
 
   const filteredServices = MOCK_SERVICES.filter(service => {
     if (selectedIsland === 'both') return true;
@@ -49,35 +46,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
     { id: 'cleaner', name: 'Cleaner', icon: 'home-outline' },
     { id: 'gardener', name: 'Gardener', icon: 'leaf-outline' },
   ];
-
-  const handleSearchResultPress = (result: SearchResult) => {
-    switch (result.type) {
-      case 'service':
-        navigation.navigate('ServiceDetails', { 
-          serviceId: result.id,
-          serviceTitle: result.title 
-        });
-        break;
-      case 'job':
-        navigation.navigate('JobDetails', { 
-          jobId: result.id,
-          jobTitle: result.title 
-        });
-        break;
-      case 'user':
-        navigation.navigate('VendorProfile', { 
-          vendorId: result.id,
-          vendorName: result.title 
-        });
-        break;
-      case 'category':
-        navigation.navigate('CategoryDetails', { 
-          categoryId: result.category,
-          categoryName: result.title 
-        });
-        break;
-    }
-  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -116,24 +84,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
       <IslandToggle />
 
       {/* Search Section */}
-      <View style={styles.searchSection}>
-        <Text style={styles.searchPrompt}>What service do you want?</Text>
-        <TouchableOpacity 
-          style={styles.searchBar}
-          onPress={() => setShowSearchModal(true)}
-        >
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search for services"
-            placeholderTextColor="#999"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            editable={false}
-            pointerEvents="none"
-          />
-          <Ionicons name="search" size={20} color="#666" />
-        </TouchableOpacity>
-      </View>
+      <SearchSection navigation={navigation} />
 
       {/* Service Categories */}
       <View style={styles.section}>
@@ -324,15 +275,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
       {/* Bottom Spacing for Tab Bar */}
         <View style={styles.bottomSpacing} />
       </ScrollView>
-
-      {/* Search Modal */}
-      <SearchModal
-        visible={showSearchModal}
-        onClose={() => setShowSearchModal(false)}
-        onResultPress={handleSearchResultPress}
-        initialQuery={searchQuery}
-        navigation={navigation}
-      />
     </SafeAreaView>
   );
 };
@@ -385,29 +327,6 @@ const styles = StyleSheet.create({
   profileButton: {
     padding: 8,
     marginLeft: 8,
-  },
-  searchSection: {
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-  },
-  searchPrompt: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 12,
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f5f5f5',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 16,
-    color: '#333',
   },
   section: {
     paddingHorizontal: 20,

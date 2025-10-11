@@ -12,8 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { MOCK_CATEGORIES } from '../constants/mockData';
 import { IslandToggle } from '../components/IslandToggle';
-import { SearchModal } from '../components/SearchModal';
-import { SearchResult } from '../services/searchService';
+import { SearchSection } from '../components/SearchSection';
 
 interface CategoriesScreenProps {
   navigation: any;
@@ -21,36 +20,6 @@ interface CategoriesScreenProps {
 
 export const CategoriesScreen: React.FC<CategoriesScreenProps> = ({ navigation }) => {
   const { selectedIsland } = useApp();
-  const [showSearchModal, setShowSearchModal] = useState(false);
-
-  const handleSearchResultPress = (result: SearchResult) => {
-    switch (result.type) {
-      case 'service':
-        navigation.navigate('ServiceDetails', { 
-          serviceId: result.id,
-          serviceTitle: result.title 
-        });
-        break;
-      case 'job':
-        navigation.navigate('JobDetails', { 
-          jobId: result.id,
-          jobTitle: result.title 
-        });
-        break;
-      case 'user':
-        navigation.navigate('VendorProfile', { 
-          vendorId: result.id,
-          vendorName: result.title 
-        });
-        break;
-      case 'category':
-        navigation.navigate('CategoryDetails', { 
-          categoryId: result.category,
-          categoryName: result.title 
-        });
-        break;
-    }
-  };
 
   const renderCategory = (category: any) => (
     <TouchableOpacity
@@ -95,12 +64,6 @@ export const CategoriesScreen: React.FC<CategoriesScreenProps> = ({ navigation }
               </View>
             </View>
           </View>
-          <TouchableOpacity 
-            style={styles.searchButton}
-            onPress={() => setShowSearchModal(true)}
-          >
-            <Ionicons name="search-outline" size={24} color="#333" />
-          </TouchableOpacity>
           <TouchableOpacity style={styles.notificationButton}>
             <Ionicons name="notifications-outline" size={24} color="#333" />
           </TouchableOpacity>
@@ -115,6 +78,13 @@ export const CategoriesScreen: React.FC<CategoriesScreenProps> = ({ navigation }
         {/* Island Toggle */}
         <IslandToggle />
 
+        {/* Search Section */}
+        <SearchSection 
+          navigation={navigation} 
+          placeholder="Search categories and services"
+          prompt="Find what you need"
+        />
+
         {/* Categories Grid */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Service Categories</Text>
@@ -126,14 +96,6 @@ export const CategoriesScreen: React.FC<CategoriesScreenProps> = ({ navigation }
         {/* Bottom Spacing */}
         <View style={styles.bottomSpacing} />
       </ScrollView>
-
-      {/* Search Modal */}
-      <SearchModal
-        visible={showSearchModal}
-        onClose={() => setShowSearchModal(false)}
-        onResultPress={handleSearchResultPress}
-        navigation={navigation}
-      />
     </>
   );
 };
@@ -180,10 +142,6 @@ const styles = StyleSheet.create({
     color: '#666',
     marginLeft: 4,
     marginRight: 4,
-  },
-  searchButton: {
-    padding: 8,
-    marginRight: 8,
   },
   notificationButton: {
     padding: 8,

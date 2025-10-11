@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { MOCK_USERS } from '../constants/mockData';
 import { IslandToggle } from '../components/IslandToggle';
+import { SearchSection } from '../components/SearchSection';
 
 interface WorkersScreenProps {
   navigation: any;
@@ -21,7 +22,6 @@ interface WorkersScreenProps {
 
 export const WorkersScreen: React.FC<WorkersScreenProps> = ({ navigation }) => {
   const { selectedIsland } = useApp();
-  const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
@@ -30,11 +30,8 @@ export const WorkersScreen: React.FC<WorkersScreenProps> = ({ navigation }) => {
     const matchesIsland = selectedIsland === 'both' || 
       user.location === selectedIsland || 
       user.location === 'both';
-    const matchesSearch = searchQuery === '' || 
-      user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (user.bio && user.bio.toLowerCase().includes(searchQuery.toLowerCase()));
     
-    return matchesIsland && matchesSearch;
+    return matchesIsland;
   });
 
   const totalPages = Math.ceil(filteredWorkers.length / itemsPerPage);
@@ -151,21 +148,11 @@ export const WorkersScreen: React.FC<WorkersScreenProps> = ({ navigation }) => {
       <IslandToggle />
 
       {/* Search Section */}
-      <View style={styles.searchSection}>
-        <View style={styles.searchBar}>
-          <Ionicons name="search" size={20} color="#666" />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Find service providers..."
-            placeholderTextColor="#999"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
-        </View>
-        <TouchableOpacity style={styles.filterButton}>
-          <Ionicons name="options-outline" size={20} color="#fff" />
-        </TouchableOpacity>
-      </View>
+      <SearchSection 
+        navigation={navigation} 
+        placeholder="Find service providers..."
+        prompt="Find skilled workers"
+      />
 
       {/* Quick Actions */}
       <View style={styles.section}>
@@ -302,37 +289,6 @@ const styles = StyleSheet.create({
   profileButton: {
     padding: 8,
     marginLeft: 8,
-  },
-  searchSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-  },
-  searchBar: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f5f5f5',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    marginRight: 12,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 16,
-    color: '#333',
-    marginLeft: 8,
-  },
-  filterButton: {
-    backgroundColor: '#8B4513',
-    borderRadius: 12,
-    padding: 12,
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   section: {
     paddingHorizontal: 20,

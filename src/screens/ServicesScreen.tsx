@@ -14,6 +14,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { MOCK_SERVICES, MOCK_JOBS } from '../constants/mockData';
 import { UserPreference } from '../types';
+import { IslandToggle } from '../components/IslandToggle';
+import { SearchSection } from '../components/SearchSection';
 
 interface ServicesScreenProps {
   navigation: any;
@@ -22,7 +24,6 @@ interface ServicesScreenProps {
 export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) => {
   const { selectedIsland } = useApp();
   const [userPreference, setUserPreference] = useState<UserPreference>('offering');
-  const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
@@ -104,21 +105,11 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
       </View>
 
       {/* Search Section */}
-      <View style={styles.searchSection}>
-        <View style={styles.searchBar}>
-          <Ionicons name="search" size={20} color="#666" />
-          <TextInput
-            style={styles.searchInput}
-            placeholder={`Find ${userPreference === 'looking' ? 'jobs' : 'services'}...`}
-            placeholderTextColor="#999"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
-        </View>
-        <TouchableOpacity style={styles.filterButton}>
-          <Ionicons name="options-outline" size={20} color="#fff" />
-        </TouchableOpacity>
-      </View>
+      <SearchSection 
+        navigation={navigation} 
+        placeholder={`Find ${userPreference === 'looking' ? 'jobs' : 'services'}...`}
+        prompt={`${userPreference === 'looking' ? 'Looking for' : 'Offering'} ${userPreference === 'looking' ? 'jobs' : 'services'}`}
+      />
 
       {/* Looking/Offering Toggle */}
       <View style={styles.preferenceContainer}>
@@ -326,37 +317,6 @@ const styles = StyleSheet.create({
   profileButton: {
     padding: 8,
     marginLeft: 8,
-  },
-  searchSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-  },
-  searchBar: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f5f5f5',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    marginRight: 12,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 16,
-    color: '#333',
-    marginLeft: 8,
-  },
-  filterButton: {
-    backgroundColor: '#8B4513',
-    borderRadius: 12,
-    padding: 12,
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   preferenceContainer: {
     paddingHorizontal: 20,
