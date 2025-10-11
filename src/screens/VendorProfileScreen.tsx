@@ -61,9 +61,6 @@ export const VendorProfileScreen: React.FC<VendorProfileScreenProps> = ({
           <Text style={styles.servicePrice}>
             ${item.price} {item.priceType === 'hourly' ? '/hour' : ''}
           </Text>
-          <Text style={styles.serviceRating}>
-            ⭐ {item.rating} ({item.reviewsCount})
-          </Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -78,10 +75,6 @@ export const VendorProfileScreen: React.FC<VendorProfileScreenProps> = ({
         <Text style={styles.vendorBio}>{vendor.bio}</Text>
         
         <View style={styles.statsContainer}>
-          <View style={styles.statItem}>
-            <Text style={styles.statValue}>⭐ {vendor.rating}</Text>
-            <Text style={styles.statLabel}>Rating</Text>
-          </View>
           <View style={styles.statItem}>
             <Text style={styles.statValue}>{vendor.totalJobs}</Text>
             <Text style={styles.statLabel}>Jobs Completed</Text>
@@ -258,10 +251,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: '#2E7D32',
-  },
-  serviceRating: {
-    fontSize: 12,
-    color: '#ffa726',
   },
   emptyContainer: {
     alignItems: 'center',

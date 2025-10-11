@@ -74,10 +74,6 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
                service.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
             </Text>
           </View>
-          <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>Rating</Text>
-            <Text style={styles.rating}>⭐ {service.rating} ({service.reviewsCount})</Text>
-          </View>
         </View>
 
         {/* Description */}
@@ -100,8 +96,8 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
                 {service.provider.bio}
               </Text>
               <View style={styles.providerStats}>
-                <Text style={styles.providerRating}>
-                  ⭐ {service.provider.rating} ({service.provider.totalJobs} jobs)
+                <Text style={styles.providerJobs}>
+                  {service.provider.totalJobs} jobs completed
                 </Text>
               </View>
             </View>
@@ -180,11 +176,6 @@ const styles = StyleSheet.create({
     color: '#333',
     fontWeight: '500',
   },
-  rating: {
-    fontSize: 14,
-    color: '#ffa726',
-    fontWeight: '500',
-  },
   section: {
     marginBottom: 24,
   },
@@ -237,9 +228,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  providerRating: {
+  providerJobs: {
     fontSize: 14,
-    color: '#ffa726',
+    color: '#666',
     fontWeight: '500',
   },
   galleryImage: {

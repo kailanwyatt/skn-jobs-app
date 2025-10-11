@@ -40,7 +40,7 @@ export const SearchResultsScreen = ({
   const [activeTab, setActiveTab] = useState<'all' | 'services' | 'jobs' | 'providers' | 'categories'>('all');
   const [filters, setFilters] = useState<SearchFilters>(initialFilters);
   const [showFilters, setShowFilters] = useState(false);
-  const [sortBy, setSortBy] = useState<'relevance' | 'price' | 'rating' | 'date'>('relevance');
+  const [sortBy, setSortBy] = useState<'relevance' | 'price' | 'date'>('relevance');
 
   const searchService = SearchService.getInstance();
 
@@ -67,8 +67,6 @@ export const SearchResultsScreen = ({
     switch (sortBy) {
       case 'price':
         return [...results].sort((a, b) => (a.price || 0) - (b.price || 0));
-      case 'rating':
-        return [...results].sort((a, b) => (b.rating || 0) - (a.rating || 0));
       case 'date':
         return [...results].sort((a, b) => {
           const dateA = new Date(a.createdAt || '').getTime();
@@ -132,16 +130,6 @@ export const SearchResultsScreen = ({
             </View>
           )}
           
-          {item.rating && (
-            <View style={styles.resultRating}>
-              <Ionicons name="star" size={16} color="#ffa726" />
-              <Text style={styles.ratingText}>{item.rating}</Text>
-              {item.reviewsCount && (
-                <Text style={styles.reviewsText}>({item.reviewsCount})</Text>
-              )}
-            </View>
-          )}
-
           {item.location && (
             <View style={styles.resultLocation}>
               <Ionicons name="location-outline" size={16} color="#666" />
@@ -331,7 +319,6 @@ export const SearchResultsScreen = ({
           <View style={styles.sortRow}>
             {renderSortButton('relevance', 'Relevance')}
             {renderSortButton('price', 'Price')}
-            {renderSortButton('rating', 'Rating')}
             {renderSortButton('date', 'Date')}
           </View>
         </ScrollView>
@@ -672,23 +659,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#2E7D32',
     marginLeft: 4,
-  },
-  resultRating: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginRight: 16,
-    marginBottom: 4,
-  },
-  ratingText: {
-    fontSize: 12,
-    color: '#ffa726',
-    marginLeft: 4,
-    fontWeight: '500',
-  },
-  reviewsText: {
-    fontSize: 12,
-    color: '#999',
-    marginLeft: 2,
   },
   resultLocation: {
     flexDirection: 'row',

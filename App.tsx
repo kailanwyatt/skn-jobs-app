@@ -82,6 +82,7 @@ const MainTabNavigator = () => {
             />
           ),
           tabBarLabel: 'Home',
+          title: 'Home',
         }}
       />
       <Tab.Screen
@@ -96,6 +97,7 @@ const MainTabNavigator = () => {
             />
           ),
           tabBarLabel: 'Jobs',
+          title: 'Jobs',
         }}
       />
       <Tab.Screen
@@ -110,6 +112,7 @@ const MainTabNavigator = () => {
             />
           ),
           tabBarLabel: 'Workers',
+          title: 'Workers',
         }}
       />
       <Tab.Screen
@@ -124,6 +127,7 @@ const MainTabNavigator = () => {
             />
           ),
           tabBarLabel: 'Services',
+          title: 'Services',
         }}
       />
       <Tab.Screen
@@ -138,6 +142,7 @@ const MainTabNavigator = () => {
             />
           ),
           tabBarLabel: 'Profile',
+          title: 'Profile',
         }}
       />
     </Tab.Navigator>
@@ -161,7 +166,10 @@ const AppNavigator = () => {
       <Stack.Screen
         name="MainTabs"
         component={MainTabNavigator}
-        options={{ headerShown: false }}
+        options={{ 
+          headerShown: false,
+          title: ''
+        }}
       />
       <Stack.Screen
         name="CategoryDetails"
@@ -173,43 +181,46 @@ const AppNavigator = () => {
       <Stack.Screen
         name="ServiceDetails"
         component={ServiceDetailsScreen}
-        options={({ route }) => ({
-          title: (route.params as any)?.serviceTitle || 'Service Details',
-        })}
+        options={{
+          headerShown: true,
+          title: '',
+        }}
       />
       <Stack.Screen
         name="JobDetails"
         component={JobDetailsScreen}
-        options={({ route }) => ({
-          title: (route.params as any)?.jobTitle || 'Job Details',
-        })}
+        options={{
+          headerShown: true,
+          title: '',
+        }}
       />
       <Stack.Screen
         name="VendorProfile"
         component={VendorProfileScreen}
-        options={({ route }) => ({
-          title: (route.params as any)?.vendorName || 'Vendor Profile',
-        })}
+        options={{
+          headerShown: true,
+          title: '',
+        }}
       />
       <Stack.Screen
         name="PostJob"
         component={PostJobScreen}
         options={{
-          title: 'Post a Job',
+          headerShown: false,
         }}
       />
       <Stack.Screen
         name="CreateService"
         component={CreateServiceScreen}
         options={{
-          title: 'Create Service',
+          headerShown: false,
         }}
       />
       <Stack.Screen
         name="Chat"
         component={ChatScreen}
         options={{
-          title: 'Chat',
+          headerShown: false,
         }}
       />
       <Stack.Screen
@@ -230,14 +241,14 @@ const AppNavigator = () => {
         name="Messages"
         component={MessagesScreen}
         options={{
-          title: 'Messages',
+          headerShown: false,
         }}
       />
       <Stack.Screen
         name="SearchResults"
         component={SearchResultsScreen as any}
         options={{
-          title: 'Search Results',
+          headerShown: false,
         }}
       />
     </Stack.Navigator>

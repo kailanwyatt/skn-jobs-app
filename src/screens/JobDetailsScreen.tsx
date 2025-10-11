@@ -113,8 +113,8 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
                 {job.client.bio}
               </Text>
               <View style={styles.clientStats}>
-                <Text style={styles.clientRating}>
-                  ⭐ {job.client.rating} ({job.client.totalJobs} jobs posted)
+                <Text style={styles.clientJobs}>
+                  {job.client.totalJobs} jobs posted
                 </Text>
               </View>
             </View>
@@ -313,9 +313,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  clientRating: {
+  clientJobs: {
     fontSize: 14,
-    color: '#ffa726',
+    color: '#666',
     fontWeight: '500',
   },
   detailsList: {

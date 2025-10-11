@@ -15,6 +15,7 @@ import { useApp } from '../contexts/AppContext';
 import { MOCK_SERVICES, MOCK_CATEGORIES, MOCK_JOBS } from '../constants/mockData';
 import { IslandToggle } from '../components/IslandToggle';
 import { SearchSection } from '../components/SearchSection';
+import { Header } from '../components/Header';
 
 const { width } = Dimensions.get('window');
 
@@ -51,34 +52,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false}>
       {/* Header with User Greeting */}
-      <View style={styles.header}>
-        <View style={styles.userSection}>
-          <Image 
-            source={{ uri: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60' }} 
-            style={styles.profileImage} 
-          />
-          <View style={styles.userInfo}>
-            <Text style={styles.greeting}>Hi John Doe</Text>
-            <View style={styles.locationRow}>
-              <Ionicons name="location-outline" size={16} color="#666" />
-              <Text style={styles.locationText}>
-                {selectedIsland === 'both' ? 'Both Islands' : 
-                 selectedIsland === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
-              </Text>
-              <Ionicons name="chevron-down" size={16} color="#666" />
-            </View>
-          </View>
-        </View>
-        <TouchableOpacity style={styles.notificationButton}>
-          <Ionicons name="notifications-outline" size={24} color="#333" />
-        </TouchableOpacity>
-        <TouchableOpacity 
-          style={styles.profileButton}
-          onPress={() => navigation.navigate('Profile')}
-        >
-          <Ionicons name="person-outline" size={24} color="#333" />
-        </TouchableOpacity>
-      </View>
+      <Header navigation={navigation} />
 
       {/* Island Toggle */}
       <IslandToggle />
@@ -222,10 +196,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
                     ${service.price} {service.priceType === 'hourly' ? '/hour' : ''}
                   </Text>
                 </View>
-                <View style={styles.serviceRating}>
-                  <Ionicons name="star" size={14} color="#ffa726" />
-                  <Text style={styles.ratingText}>{service.rating} ({service.reviewsCount})</Text>
-                </View>
               </View>
               <View style={styles.serviceFooter}>
                 <Text style={styles.providerName}>by {service.provider.name}</Text>
@@ -283,50 +253,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingBottom: 20,
-    paddingHorizontal: 20,
-    backgroundColor: '#fff',
-  },
-  userSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  profileImage: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    marginRight: 12,
-  },
-  userInfo: {
-    flex: 1,
-  },
-  greeting: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 4,
-  },
-  locationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  locationText: {
-    fontSize: 14,
-    color: '#666',
-    marginLeft: 4,
-    marginRight: 4,
-  },
-  notificationButton: {
-    padding: 8,
-  },
-  profileButton: {
-    padding: 8,
-    marginLeft: 8,
   },
   section: {
     paddingHorizontal: 20,
@@ -486,6 +412,11 @@ const styles = StyleSheet.create({
     color: '#2E7D32',
     marginLeft: 4,
   },
+  locationText: {
+    fontSize: 12,
+    color: '#666',
+    marginLeft: 4,
+  },
   jobLocation: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -564,16 +495,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#2E7D32',
     marginLeft: 4,
-  },
-  serviceRating: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  ratingText: {
-    fontSize: 12,
-    color: '#ffa726',
-    marginLeft: 4,
-    fontWeight: '500',
   },
   serviceFooter: {
     flexDirection: 'row',

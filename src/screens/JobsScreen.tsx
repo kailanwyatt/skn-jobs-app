@@ -16,6 +16,7 @@ import { MOCK_JOBS, MOCK_SERVICES, MOCK_CATEGORIES } from '../constants/mockData
 import { UserPreference } from '../types';
 import { IslandToggle } from '../components/IslandToggle';
 import { SearchSection } from '../components/SearchSection';
+import { Header } from '../components/Header';
 
 interface JobsScreenProps {
   navigation: any;
@@ -92,36 +93,7 @@ export const JobsScreen: React.FC<JobsScreenProps> = ({ navigation }) => {
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false}>
       {/* Header with User Greeting */}
-      <View style={styles.header}>
-        <View style={styles.userSection}>
-          <Image 
-            source={{ uri: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60' }} 
-            style={styles.profileImage} 
-          />
-          <View style={styles.userInfo}>
-            <Text style={styles.greeting}>Hi John Doe</Text>
-            <View style={styles.locationRow}>
-              <Ionicons name="location-outline" size={16} color="#666" />
-              <Text style={styles.locationText}>
-                {selectedIsland === 'both' ? 'Both Islands' : 
-                 selectedIsland === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
-              </Text>
-              <TouchableOpacity onPress={() => { /* Open island selection */ }}>
-                <Ionicons name="chevron-down" size={16} color="#666" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-        <TouchableOpacity style={styles.notificationButton}>
-          <Ionicons name="notifications-outline" size={24} color="#333" />
-        </TouchableOpacity>
-        <TouchableOpacity 
-          style={styles.profileButton}
-          onPress={() => navigation.navigate('Profile')}
-        >
-          <Ionicons name="person-outline" size={24} color="#333" />
-        </TouchableOpacity>
-      </View>
+      <Header navigation={navigation} />
 
       {/* Island Toggle */}
       <IslandToggle />
@@ -301,12 +273,6 @@ export const JobsScreen: React.FC<JobsScreenProps> = ({ navigation }) => {
                     <Text style={styles.applicationsText}>{item.applicationsCount} applications</Text>
                   </View>
                 )}
-                {userPreference === 'offering' && (
-                  <View style={styles.ratingBadge}>
-                    <Ionicons name="star" size={12} color="#ffa726" />
-                    <Text style={styles.ratingText}>{item.rating}</Text>
-                  </View>
-                )}
               </View>
             </View>
             {item.images && item.images.length > 0 && (
@@ -357,50 +323,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingBottom: 20,
-    paddingHorizontal: 20,
-    backgroundColor: '#fff',
-  },
-  userSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  profileImage: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    marginRight: 12,
-  },
-  userInfo: {
-    flex: 1,
-  },
-  greeting: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 4,
-  },
-  locationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  locationText: {
-    fontSize: 14,
-    color: '#666',
-    marginLeft: 4,
-    marginRight: 4,
-  },
-  notificationButton: {
-    padding: 8,
-  },
-  profileButton: {
-    padding: 8,
-    marginLeft: 8,
   },
   preferenceContainer: {
     paddingHorizontal: 20,
@@ -591,20 +513,6 @@ const styles = StyleSheet.create({
   applicationsText: {
     fontSize: 11,
     color: '#2E7D32',
-    fontWeight: '500',
-  },
-  ratingBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff5f0',
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  ratingText: {
-    fontSize: 11,
-    color: '#ffa726',
-    marginLeft: 4,
     fontWeight: '500',
   },
   itemImage: {

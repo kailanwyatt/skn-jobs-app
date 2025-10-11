@@ -211,13 +211,6 @@ export const SearchModal: React.FC<SearchModalProps> = ({
             </View>
           )}
           
-          {item.rating && (
-            <View style={styles.resultRating}>
-              <Ionicons name="star" size={14} color="#ffa726" />
-              <Text style={styles.ratingText}>{item.rating}</Text>
-            </View>
-          )}
-
           {item.location && (
             <View style={styles.resultLocation}>
               <Ionicons name="location-outline" size={14} color="#666" />
@@ -665,17 +658,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#2E7D32',
     marginLeft: 4,
-  },
-  resultRating: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginRight: 16,
-  },
-  ratingText: {
-    fontSize: 12,
-    color: '#ffa726',
-    marginLeft: 4,
-    fontWeight: '500',
   },
   resultLocation: {
     flexDirection: 'row',

@@ -273,10 +273,6 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
                 </View>
                 <Text style={styles.vendorName}>{vendor.name}</Text>
                 <Text style={styles.vendorProfession}>Service Provider</Text>
-                <View style={styles.vendorRating}>
-                  <Ionicons name="star" size={14} color="#ffa726" />
-                  <Text style={styles.ratingText}>{vendor.rating}</Text>
-                </View>
                 <Text style={styles.vendorRate}>${Math.floor(Math.random() * 50) + 20}/hr</Text>
                 <View style={styles.vendorBookings}>
                   <Ionicons name="people" size={12} color="#666" />
@@ -338,12 +334,6 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
                 {userPreference === 'looking' && (
                   <View style={styles.applicationsBadge}>
                     <Text style={styles.applicationsText}>{(item as any).applicationsCount} applications</Text>
-                  </View>
-                )}
-                {userPreference === 'offering' && (
-                  <View style={styles.ratingBadge}>
-                    <Ionicons name="star" size={12} color="#ffa726" />
-                    <Text style={styles.ratingText}>{(item as any).rating}</Text>
                   </View>
                 )}
               </View>
@@ -581,20 +571,6 @@ const styles = StyleSheet.create({
     color: '#2E7D32',
     fontWeight: '500',
   },
-  ratingBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff5f0',
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  ratingText: {
-    fontSize: 11,
-    color: '#ffa726',
-    marginLeft: 4,
-    fontWeight: '500',
-  },
   subcategoriesScroll: {
     marginHorizontal: -20,
     paddingHorizontal: 20,
@@ -674,11 +650,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#666',
     marginBottom: 8,
-  },
-  vendorRating: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 4,
   },
   vendorRate: {
     fontSize: 16,

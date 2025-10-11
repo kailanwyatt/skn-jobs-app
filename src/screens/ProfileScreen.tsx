@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   Text,
@@ -16,7 +16,19 @@ interface ProfileScreenProps {
 }
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
-  const { user, setUser, setIsAuthenticated, userPreference, setUserPreference } = useApp();
+  const { user, setUser, setIsAuthenticated, userPreference, setUserPreference, isAuthenticated } = useApp();
+
+  // Redirect to AuthScreen if user is not authenticated
+  useEffect(() => {
+    if (!isAuthenticated) {
+      navigation.navigate('Auth');
+    }
+  }, [isAuthenticated, navigation]);
+
+  // Don't render anything if not authenticated
+  if (!isAuthenticated) {
+    return null;
+  }
 
   const handleLogout = async () => {
     Alert.alert(
@@ -97,10 +109,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
         <View style={styles.statItem}>
           <Text style={styles.statValue}>{user.totalJobs || 0}</Text>
           <Text style={styles.statLabel}>Jobs</Text>
-        </View>
-        <View style={styles.statItem}>
-          <Text style={styles.statValue}>⭐ {user.rating || 'N/A'}</Text>
-          <Text style={styles.statLabel}>Rating</Text>
         </View>
         <View style={styles.statItem}>
           <Text style={styles.statValue}>

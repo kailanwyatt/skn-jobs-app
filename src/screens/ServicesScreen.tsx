@@ -16,6 +16,7 @@ import { MOCK_SERVICES, MOCK_JOBS } from '../constants/mockData';
 import { UserPreference } from '../types';
 import { IslandToggle } from '../components/IslandToggle';
 import { SearchSection } from '../components/SearchSection';
+import { Header } from '../components/Header';
 
 interface ServicesScreenProps {
   navigation: any;
@@ -58,10 +59,6 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
               ${item.price} {item.priceType === 'hourly' ? '/hour' : ''}
             </Text>
           </View>
-          <View style={styles.serviceRating}>
-            <Ionicons name="star" size={14} color="#ffa726" />
-            <Text style={styles.ratingText}>{item.rating} ({item.reviewsCount})</Text>
-          </View>
         </View>
         <View style={styles.serviceFooter}>
           <Text style={styles.providerName}>by {item.provider.name}</Text>
@@ -83,26 +80,12 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false}>
       {/* Header with User Greeting */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color="#333" />
-        </TouchableOpacity>
-        <View style={styles.headerInfo}>
-          <Text style={styles.greeting}>Hi There</Text>
-          <Text style={styles.categoryTitle}>
-            {userPreference === 'looking' ? 'Job Requests' : 'Available Services'}
-          </Text>
-        </View>
-        <TouchableOpacity style={styles.notificationButton}>
-          <Ionicons name="notifications-outline" size={24} color="#333" />
-        </TouchableOpacity>
-        <TouchableOpacity 
-          style={styles.profileButton}
-          onPress={() => navigation.navigate('Profile')}
-        >
-          <Ionicons name="person-outline" size={24} color="#333" />
-        </TouchableOpacity>
-      </View>
+      <Header 
+        navigation={navigation}
+        showGoBack={true}
+        userName="There"
+        title={userPreference === 'looking' ? 'Job Requests' : 'Available Services'}
+      />
 
       {/* Search Section */}
       <SearchSection 
@@ -213,8 +196,8 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
               <View style={styles.itemMeta}>
                 <Text style={styles.itemPrice}>
                   {userPreference === 'looking' 
-                    ? `Budget: $${item.budget}` 
-                    : `From $${item.price}`
+                    ? `Budget: $${(item as any).budget}` 
+                    : `From $${(item as any).price}`
                   }
                 </Text>
                 <Text style={styles.itemLocation}>
@@ -228,13 +211,7 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
                 </Text>
                 {userPreference === 'looking' && (
                   <View style={styles.applicationsBadge}>
-                    <Text style={styles.applicationsText}>{item.applicationsCount} applications</Text>
-                  </View>
-                )}
-                {userPreference === 'offering' && (
-                  <View style={styles.ratingBadge}>
-                    <Ionicons name="star" size={12} color="#ffa726" />
-                    <Text style={styles.ratingText}>{item.rating}</Text>
+                    <Text style={styles.applicationsText}>{(item as any).applicationsCount} applications</Text>
                   </View>
                 )}
               </View>
@@ -287,36 +264,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingBottom: 20,
-    paddingHorizontal: 20,
-    backgroundColor: '#fff',
-  },
-  headerInfo: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  greeting: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 4,
-  },
-  categoryTitle: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#666',
-  },
-  notificationButton: {
-    padding: 8,
-  },
-  profileButton: {
-    padding: 8,
-    marginLeft: 8,
   },
   preferenceContainer: {
     paddingHorizontal: 20,
@@ -407,6 +354,80 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontWeight: '400',
   },
+  serviceCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+    flexDirection: 'row',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  serviceContent: {
+    flex: 1,
+    marginRight: 12,
+  },
+  serviceTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 6,
+    lineHeight: 20,
+  },
+  serviceDescription: {
+    fontSize: 14,
+    color: '#666',
+    marginBottom: 12,
+    lineHeight: 18,
+  },
+  serviceMeta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  servicePrice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  priceText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#2E7D32',
+    marginLeft: 4,
+  },
+  serviceFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  providerName: {
+    fontSize: 12,
+    color: '#666',
+    fontWeight: '500',
+  },
+  locationBadge: {
+    backgroundColor: '#f0f0f0',
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  locationBadgeText: {
+    fontSize: 11,
+    color: '#666',
+    fontWeight: '500',
+  },
+  serviceImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 12,
+  },
   itemCard: {
     backgroundColor: '#fff',
     borderRadius: 16,
@@ -472,20 +493,6 @@ const styles = StyleSheet.create({
   applicationsText: {
     fontSize: 11,
     color: '#2E7D32',
-    fontWeight: '500',
-  },
-  ratingBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff5f0',
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  ratingText: {
-    fontSize: 11,
-    color: '#ffa726',
-    marginLeft: 4,
     fontWeight: '500',
   },
   itemImage: {
