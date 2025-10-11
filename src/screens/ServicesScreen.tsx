@@ -17,6 +17,17 @@ import { IslandToggle } from '../components/IslandToggle';
 import { SearchSection } from '../components/SearchSection';
 import { Header } from '../components/Header';
 
+// Utility function to decode HTML entities
+const decodeHtmlEntities = (text: string): string => {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ');
+};
+
 interface ServicesScreenProps {
   navigation: any;
 }
@@ -49,13 +60,13 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
       onPress={() => navigation.navigate('ServiceDetails', { serviceId: item.id })}
     >
       <View style={styles.serviceContent}>
-        <Text style={styles.serviceTitle} numberOfLines={2}>{item.title}</Text>
-        <Text style={styles.serviceDescription} numberOfLines={2}>{item.description}</Text>
+        <Text style={styles.serviceTitle} numberOfLines={2}>{decodeHtmlEntities(item.title)}</Text>
+        <Text style={styles.serviceDescription} numberOfLines={2}>{decodeHtmlEntities(item.description)}</Text>
         <View style={styles.serviceMeta}>
           <View style={styles.servicePrice}>
             <Ionicons name="cash-outline" size={16} color="#2E7D32" />
             <Text style={styles.priceText}>
-              ${item.price} {item.priceType === 'hourly' ? '/hour' : ''}
+              ${(item as any).price} {(item as any).price_type === 'hourly' ? '/hour' : ''}
             </Text>
           </View>
         </View>
@@ -190,8 +201,8 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
             }}
           >
             <View style={styles.itemContent}>
-              <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
-              <Text style={styles.itemDescription} numberOfLines={2}>{item.description}</Text>
+              <Text style={styles.itemTitle} numberOfLines={2}>{decodeHtmlEntities(item.title)}</Text>
+              <Text style={styles.itemDescription} numberOfLines={2}>{decodeHtmlEntities(item.description)}</Text>
               <View style={styles.itemMeta}>
                 <Text style={styles.itemPrice}>
                   {userPreference === 'looking' 
@@ -206,11 +217,11 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
               </View>
               <View style={styles.itemFooter}>
                 <Text style={styles.itemDate}>
-                  {new Date(item.createdAt).toLocaleDateString()}
+                  {new Date((item as any).created_at).toLocaleDateString()}
                 </Text>
                 {userPreference === 'looking' && (
                   <View style={styles.applicationsBadge}>
-                    <Text style={styles.applicationsText}>{(item as any).applicationsCount} applications</Text>
+                    <Text style={styles.applicationsText}>{(item as any).applications_count} applications</Text>
                   </View>
                 )}
               </View>

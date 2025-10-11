@@ -18,6 +18,17 @@ import { Header } from '../components/Header';
 
 const { width } = Dimensions.get('window');
 
+// Utility function to decode HTML entities
+const decodeHtmlEntities = (text: string): string => {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ');
+};
+
 interface LandingPageProps {
   navigation: any;
 }
@@ -39,7 +50,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
   const offeredServices = filteredServices.slice(0, 3);
 
   const serviceCategories = categories.slice(0, 6);
-
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false}>
@@ -72,9 +82,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
               })}
             >
               <View style={styles.categoryIcon}>
-                <Ionicons name={category.icon as any} size={24} color="#2E7D32" />
+                <Ionicons name="briefcase-outline" size={24} color="#2E7D32" />
               </View>
-              <Text style={styles.categoryName}>{category.name}</Text>
+              <Text style={styles.categoryName}>{decodeHtmlEntities(category.name)}</Text>
             </TouchableOpacity>
           ))}
           </ScrollView>
@@ -133,12 +143,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
             })}
           >
             <View style={styles.jobContent}>
-              <Text style={styles.jobTitle} numberOfLines={2}>{job.title}</Text>
-              <Text style={styles.jobDescription} numberOfLines={2}>{job.description}</Text>
+              <Text style={styles.jobTitle} numberOfLines={2}>{decodeHtmlEntities(job.title)}</Text>
+              <Text style={styles.jobDescription} numberOfLines={2}>{decodeHtmlEntities(job.description)}</Text>
               <View style={styles.jobMeta}>
                 <View style={styles.jobBudget}>
                   <Ionicons name="cash-outline" size={16} color="#2E7D32" />
-                  <Text style={styles.budgetText}>${job.budget}</Text>
+                  <Text style={styles.budgetText}>${(job as any).budget}</Text>
                 </View>
                 <View style={styles.jobLocation}>
                   <Ionicons name="location-outline" size={14} color="#666" />
@@ -150,10 +160,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
               </View>
               <View style={styles.jobFooter}>
                 <Text style={styles.jobDate}>
-                  {new Date(job.createdAt).toLocaleDateString()}
+                  {new Date((job as any).created_at).toLocaleDateString()}
                 </Text>
                 <View style={styles.applicationsBadge}>
-                  <Text style={styles.applicationsText}>{job.applicationsCount} applications</Text>
+                  <Text style={styles.applicationsText}>{(job as any).applications_count} applications</Text>
                 </View>
               </View>
             </View>
@@ -184,13 +194,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
             })}
           >
             <View style={styles.serviceContent}>
-              <Text style={styles.serviceTitle} numberOfLines={2}>{service.title}</Text>
-              <Text style={styles.serviceDescription} numberOfLines={2}>{service.description}</Text>
+              <Text style={styles.serviceTitle} numberOfLines={2}>{decodeHtmlEntities(service.title)}</Text>
+              <Text style={styles.serviceDescription} numberOfLines={2}>{decodeHtmlEntities(service.description)}</Text>
               <View style={styles.serviceMeta}>
                 <View style={styles.servicePrice}>
                   <Ionicons name="cash-outline" size={16} color="#2E7D32" />
                   <Text style={styles.priceText}>
-                    ${service.price} {service.priceType === 'hourly' ? '/hour' : ''}
+                    ${(service as any).price} {(service as any).price_type === 'hourly' ? '/hour' : ''}
                   </Text>
                 </View>
               </View>
@@ -327,6 +337,7 @@ const styles = StyleSheet.create({
   promoContent: {
     flex: 1,
     zIndex: 2,
+    marginRight: 120, // Add margin to prevent text overlap with image
   },
   promoTag: {
     fontSize: 12,

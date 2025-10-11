@@ -2,7 +2,7 @@
 export const API_CONFIG = {
   // Development
   DEVELOPMENT: {
-    BASE_URL: 'http://localhost:10052/wp-json/skn-jobs/v1',
+    BASE_URL: 'http://127.0.0.1:10052/wp-json/skn-jobs/v1',
     TIMEOUT: 10000,
   },
   

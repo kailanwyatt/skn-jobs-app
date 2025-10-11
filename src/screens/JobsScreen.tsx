@@ -17,6 +17,17 @@ import { IslandToggle } from '../components/IslandToggle';
 import { SearchSection } from '../components/SearchSection';
 import { Header } from '../components/Header';
 
+// Utility function to decode HTML entities
+const decodeHtmlEntities = (text: string): string => {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ');
+};
+
 interface JobsScreenProps {
   navigation: any;
 }
@@ -32,7 +43,7 @@ export const JobsScreen: React.FC<JobsScreenProps> = ({ navigation }) => {
     const matchesIsland = selectedIsland === 'both' || 
       job.location === selectedIsland || 
       job.location === 'both';
-    const matchesCategory = !selectedCategory || job.category === selectedCategory;
+    const matchesCategory = !selectedCategory || (job as any).categories?.[0]?.name === selectedCategory;
     
     return matchesIsland && matchesCategory;
   });
@@ -41,7 +52,7 @@ export const JobsScreen: React.FC<JobsScreenProps> = ({ navigation }) => {
     const matchesIsland = selectedIsland === 'both' || 
       service.location === selectedIsland || 
       service.location === 'both';
-    const matchesCategory = !selectedCategory || service.category === selectedCategory;
+    const matchesCategory = !selectedCategory || (service as any).categories?.[0]?.name === selectedCategory;
     
     return matchesIsland && matchesCategory;
   });
@@ -54,36 +65,36 @@ export const JobsScreen: React.FC<JobsScreenProps> = ({ navigation }) => {
 
   const renderJob = ({ item }: { item: any }) => (
     <TouchableOpacity
-      style={styles.jobCard}
+      style={styles.itemCard}
       onPress={() => navigation.navigate('JobDetails', { jobId: item.id })}
     >
-      <View style={styles.jobContent}>
-        <Text style={styles.jobTitle} numberOfLines={2}>{item.title}</Text>
-        <Text style={styles.jobDescription} numberOfLines={2}>{item.description}</Text>
-        <View style={styles.jobMeta}>
-          <View style={styles.jobBudget}>
+      <View style={styles.itemContent}>
+        <Text style={styles.itemTitle} numberOfLines={2}>{decodeHtmlEntities(item.title)}</Text>
+        <Text style={styles.itemDescription} numberOfLines={2}>{decodeHtmlEntities(item.description)}</Text>
+        <View style={styles.itemMeta}>
+          <View>
             <Ionicons name="cash-outline" size={16} color="#2E7D32" />
-            <Text style={styles.budgetText}>${item.budget}</Text>
+            <Text style={styles.itemPrice}>${(item as any).budget}</Text>
           </View>
-          <View style={styles.jobLocation}>
+          <View>
             <Ionicons name="location-outline" size={14} color="#666" />
-            <Text style={styles.locationText}>
+            <Text style={styles.itemLocation}>
               {item.location === 'both' ? 'Both Islands' : 
                item.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
             </Text>
           </View>
         </View>
-        <View style={styles.jobFooter}>
-          <Text style={styles.jobDate}>
-            {new Date(item.createdAt).toLocaleDateString()}
+        <View style={styles.itemFooter}>
+          <Text style={styles.itemDate}>
+            {new Date((item as any).created_at).toLocaleDateString()}
           </Text>
           <View style={styles.applicationsBadge}>
-            <Text style={styles.applicationsText}>{item.applicationsCount} applications</Text>
+            <Text style={styles.applicationsText}>{(item as any).applications_count} applications</Text>
           </View>
         </View>
       </View>
       {item.images && item.images.length > 0 && (
-        <Image source={{ uri: item.images[0] }} style={styles.jobImage} />
+        <Image source={{ uri: item.images[0] }} style={styles.itemImage} />
       )}
     </TouchableOpacity>
   );
@@ -172,18 +183,18 @@ export const JobsScreen: React.FC<JobsScreenProps> = ({ navigation }) => {
               key={category.id}
               style={[
                 styles.categoryCard,
-                selectedCategory === category.id && styles.selectedCategoryCard,
+                selectedCategory === category.id.toString() && styles.selectedCategoryCard,
               ]}
-              onPress={() => setSelectedCategory(category.id)}
+              onPress={() => setSelectedCategory(category.id.toString())}
             >
               <View style={styles.categoryIcon}>
-                <Ionicons name={category.icon as any} size={24} color={selectedCategory === category.id ? "#fff" : "#666"} />
+                <Ionicons name="briefcase-outline" size={24} color={selectedCategory === category.id.toString() ? "#fff" : "#666"} />
               </View>
               <Text style={[
                 styles.categoryName,
-                selectedCategory === category.id && styles.selectedCategoryText
+                selectedCategory === category.id.toString() && styles.selectedCategoryText
               ]}>
-                {category.name}
+                {decodeHtmlEntities(category.name)}
               </Text>
             </TouchableOpacity>
           ))}
@@ -250,13 +261,13 @@ export const JobsScreen: React.FC<JobsScreenProps> = ({ navigation }) => {
             }}
           >
             <View style={styles.itemContent}>
-              <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
-              <Text style={styles.itemDescription} numberOfLines={2}>{item.description}</Text>
+              <Text style={styles.itemTitle} numberOfLines={2}>{decodeHtmlEntities(item.title)}</Text>
+              <Text style={styles.itemDescription} numberOfLines={2}>{decodeHtmlEntities(item.description)}</Text>
               <View style={styles.itemMeta}>
                 <Text style={styles.itemPrice}>
                   {userPreference === 'looking' 
-                    ? `Budget: $${item.budget}` 
-                    : `From $${item.price}`
+                    ? `Budget: $${(item as any).budget}` 
+                    : `From $${(item as any).price}`
                   }
                 </Text>
                 <Text style={styles.itemLocation}>
@@ -266,11 +277,11 @@ export const JobsScreen: React.FC<JobsScreenProps> = ({ navigation }) => {
               </View>
               <View style={styles.itemFooter}>
                 <Text style={styles.itemDate}>
-                  {new Date(item.createdAt).toLocaleDateString()}
+                  {new Date((item as any).created_at).toLocaleDateString()}
                 </Text>
                 {userPreference === 'looking' && (
                   <View style={styles.applicationsBadge}>
-                    <Text style={styles.applicationsText}>{item.applicationsCount} applications</Text>
+                    <Text style={styles.applicationsText}>{(item as any).applications_count} applications</Text>
                   </View>
                 )}
               </View>

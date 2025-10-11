@@ -1,51 +1,77 @@
 export interface User {
   id: string;
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  display_name: string;
+  avatar_url: string;
+  roles: string[];
+  registered_date: string;
+  bio: string;
   phone: string;
-  password?: string;
-  name: string;
-  email?: string;
-  profilePhoto?: string;
-  bio?: string;
   location: Island;
-  role: 'client' | 'provider' | 'both';
-  rating?: number;
-  totalJobs?: number;
-  joinedDate: string;
+  total_jobs: number;
 }
 
 export interface Service {
   id: string;
   title: string;
   description: string;
-  category: string;
-  subcategory?: string;
+  excerpt?: string;
   price: number;
-  priceType: 'fixed' | 'hourly';
-  provider: User;
+  price_type: 'fixed' | 'hourly' | 'negotiable';
+  provider: {
+    id: number;
+    name: string;
+    avatar: string;
+  };
   location: Island;
   images: string[];
   availability: 'available' | 'booked' | 'custom';
-  rating: number;
-  reviewsCount: number;
-  featured: boolean;
-  createdAt: string;
+  categories: Array<{
+    id: number;
+    name: string;
+    slug: string;
+  }>;
+  locations: Array<{
+    id: number;
+    name: string;
+    slug: string;
+  }>;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface Job {
   id: string;
   title: string;
   description: string;
-  category: string;
-  subcategory?: string;
+  excerpt?: string;
   budget: number;
-  budgetType: 'fixed' | 'hourly';
-  client: User;
+  budget_type: 'fixed' | 'hourly' | 'negotiable';
+  client: {
+    id: number;
+    name: string;
+    avatar: string;
+  };
   location: Island;
   images: string[];
-  status: 'open' | 'in_progress' | 'completed' | 'cancelled';
-  applicationsCount: number;
-  createdAt: string;
   deadline?: string;
+  urgency: 'low' | 'medium' | 'high' | 'urgent';
+  applications_count: number;
+  categories: Array<{
+    id: number;
+    name: string;
+    slug: string;
+  }>;
+  locations: Array<{
+    id: number;
+    name: string;
+    slug: string;
+  }>;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface Application {
@@ -71,10 +97,11 @@ export interface Review {
 }
 
 export interface Category {
-  id: string;
+  id: number;
   name: string;
-  icon: string;
-  subcategories?: string[];
+  slug: string;
+  description?: string;
+  count?: number;
 }
 
 export interface Advertisement {

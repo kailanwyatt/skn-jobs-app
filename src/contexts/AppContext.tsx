@@ -67,10 +67,14 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   const refreshServices = async () => {
     setLoading(prev => ({ ...prev, services: true }));
     try {
-      const data = await apiService.getServices({ location: selectedIsland });
+      const data = await apiService.getServices({ 
+        location: selectedIsland === 'both' ? undefined : selectedIsland,
+        per_page: 50,
+      });
       setServices(data);
     } catch (error) {
       console.error('Failed to fetch services:', error);
+      setServices([]);
     } finally {
       setLoading(prev => ({ ...prev, services: false }));
     }
@@ -79,10 +83,14 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   const refreshJobs = async () => {
     setLoading(prev => ({ ...prev, jobs: true }));
     try {
-      const data = await apiService.getJobs({ location: selectedIsland });
+      const data = await apiService.getJobs({ 
+        location: selectedIsland === 'both' ? undefined : selectedIsland,
+        per_page: 50,
+      });
       setJobs(data);
     } catch (error) {
       console.error('Failed to fetch jobs:', error);
+      setJobs([]);
     } finally {
       setLoading(prev => ({ ...prev, jobs: false }));
     }
@@ -91,10 +99,14 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   const refreshUsers = async () => {
     setLoading(prev => ({ ...prev, users: true }));
     try {
-      const data = await apiService.getUsers({ location: selectedIsland });
+      const data = await apiService.getUsers({ 
+        location: selectedIsland === 'both' ? undefined : selectedIsland,
+        per_page: 50,
+      });
       setUsers(data);
     } catch (error) {
       console.error('Failed to fetch users:', error);
+      setUsers([]);
     } finally {
       setLoading(prev => ({ ...prev, users: false }));
     }
@@ -107,6 +119,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       setCategories(data);
     } catch (error) {
       console.error('Failed to fetch categories:', error);
+      setCategories([]);
     } finally {
       setLoading(prev => ({ ...prev, categories: false }));
     }
@@ -142,6 +155,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
 
   const logout = async () => {
     try {
+      await apiService.logout();
       apiService.setToken('');
       setUser(null);
       setIsAuthenticated(false);
@@ -149,6 +163,12 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       await StorageService.removeUserData();
     } catch (error) {
       console.error('Logout failed:', error);
+      // Still clear local state even if API call fails
+      apiService.setToken('');
+      setUser(null);
+      setIsAuthenticated(false);
+      await StorageService.removeUserToken();
+      await StorageService.removeUserData();
     }
   };
 
@@ -173,15 +193,21 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     loadPreferences();
   }, []);
 
-  // Load initial data when authenticated
+  // Load initial data (public data available to all users)
+  useEffect(() => {
+    refreshServices();
+    refreshJobs();
+    refreshUsers();
+    refreshCategories();
+  }, [selectedIsland]);
+
+  // Load user-specific data when authenticated
   useEffect(() => {
     if (isAuthenticated) {
-      refreshServices();
-      refreshJobs();
-      refreshUsers();
-      refreshCategories();
+      // Additional user-specific data loading can go here
+      console.log('User authenticated, loading user-specific data');
     }
-  }, [isAuthenticated, selectedIsland]);
+  }, [isAuthenticated]);
 
   const setSelectedIsland = async (island: Island) => {
     setSelectedIslandState(island);

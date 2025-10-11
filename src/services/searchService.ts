@@ -1,5 +1,5 @@
 import { Service, Job, User, Category, Island } from '../types';
-import { MOCK_SERVICES, MOCK_JOBS, MOCK_USERS, MOCK_CATEGORIES } from '../constants/mockData';
+import { apiService } from './apiService';
 
 export interface SearchResult {
   id: string;
@@ -68,30 +68,74 @@ export class SearchService {
   }
 
   // Main search function
-  search(query: string, filters: SearchFilters = {}): SearchResult[] {
+  async search(query: string, filters: SearchFilters = {}): Promise<SearchResult[]> {
     if (!query.trim()) return [];
 
-    const normalizedQuery = query.toLowerCase().trim();
-    const results: SearchResult[] = [];
+    try {
+      const searchResults = await apiService.search(query, {
+        type: 'all',
+        location: filters.island === 'both' ? undefined : filters.island,
+        category: filters.category,
+      });
 
-    // Search services
-    const serviceResults = this.searchServices(normalizedQuery, filters);
-    results.push(...serviceResults);
+      const results: SearchResult[] = [];
 
-    // Search jobs
-    const jobResults = this.searchJobs(normalizedQuery, filters);
-    results.push(...jobResults);
+      // Convert services to SearchResult format
+      searchResults.services.forEach(service => {
+        results.push({
+          id: service.id.toString(),
+          type: 'service',
+          title: service.title,
+          description: service.description,
+          category: service.categories?.[0]?.name,
+          location: service.location as Island,
+          price: service.price,
+          priceType: service.price_type as 'fixed' | 'hourly' | 'negotiable',
+          provider: service.provider,
+          images: service.images,
+          createdAt: service.created_at,
+          relevanceScore: this.calculateServiceRelevance(service, query),
+        });
+      });
 
-    // Search users (providers)
-    const userResults = this.searchUsers(normalizedQuery, filters);
-    results.push(...userResults);
+      // Convert jobs to SearchResult format
+      searchResults.jobs.forEach(job => {
+        results.push({
+          id: job.id.toString(),
+          type: 'job',
+          title: job.title,
+          description: job.description,
+          category: job.categories?.[0]?.name,
+          location: job.location as Island,
+          price: job.budget,
+          priceType: job.budget_type as 'fixed' | 'hourly' | 'negotiable',
+          client: job.client,
+          applicationsCount: job.applications_count,
+          createdAt: job.created_at,
+          relevanceScore: this.calculateJobRelevance(job, query),
+        });
+      });
 
-    // Search categories
-    const categoryResults = this.searchCategories(normalizedQuery);
-    results.push(...categoryResults);
+      // Convert workers to SearchResult format
+      searchResults.workers.forEach(worker => {
+        results.push({
+          id: worker.id.toString(),
+          type: 'user',
+          title: worker.name,
+          description: worker.bio,
+          location: worker.location as Island,
+          provider: worker,
+          createdAt: worker.joined_date,
+          relevanceScore: this.calculateUserRelevance(worker, query),
+        });
+      });
 
-    // Sort by relevance score
-    return results.sort((a, b) => b.relevanceScore - a.relevanceScore);
+      // Sort by relevance score
+      return results.sort((a, b) => b.relevanceScore - a.relevanceScore);
+    } catch (error) {
+      console.error('Search failed:', error);
+      return [];
+    }
   }
 
   // Search services
@@ -268,12 +312,11 @@ export class SearchService {
   }
 
   // Calculate relevance scores
-  private calculateServiceRelevance(service: Service, query: string): number {
+  private calculateServiceRelevance(service: any, query: string): number {
     let score = 0;
-    const title = service.title.toLowerCase();
-    const description = service.description.toLowerCase();
-    const category = service.category.toLowerCase();
-    const subcategory = service.subcategory?.toLowerCase() || '';
+    const title = service.title?.toLowerCase() || '';
+    const description = service.description?.toLowerCase() || '';
+    const category = service.categories?.[0]?.name?.toLowerCase() || '';
 
     // Exact title match
     if (title.includes(query)) {
@@ -294,29 +337,15 @@ export class SearchService {
     if (category.includes(query)) {
       score += 40;
     }
-
-    // Subcategory match
-    if (subcategory.includes(query)) {
-      score += 35;
-    }
-
-    // Boost featured services
-    if (service.featured) {
-      score += 20;
-    }
-
-    // Boost by rating
-    score += service.rating * 5;
 
     return score;
   }
 
-  private calculateJobRelevance(job: Job, query: string): number {
+  private calculateJobRelevance(job: any, query: string): number {
     let score = 0;
-    const title = job.title.toLowerCase();
-    const description = job.description.toLowerCase();
-    const category = job.category.toLowerCase();
-    const subcategory = job.subcategory?.toLowerCase() || '';
+    const title = job.title?.toLowerCase() || '';
+    const description = job.description?.toLowerCase() || '';
+    const category = job.categories?.[0]?.name?.toLowerCase() || '';
 
     // Exact title match
     if (title.includes(query)) {
@@ -336,22 +365,17 @@ export class SearchService {
     // Category match
     if (category.includes(query)) {
       score += 40;
-    }
-
-    // Subcategory match
-    if (subcategory.includes(query)) {
-      score += 35;
     }
 
     // Boost by applications count (popularity)
-    score += job.applicationsCount * 2;
+    score += (job.applications_count || 0) * 2;
 
     return score;
   }
 
-  private calculateUserRelevance(user: User, query: string): number {
+  private calculateUserRelevance(user: any, query: string): number {
     let score = 0;
-    const name = user.name.toLowerCase();
+    const name = user.name?.toLowerCase() || '';
     const bio = user.bio?.toLowerCase() || '';
 
     // Name match
@@ -362,11 +386,6 @@ export class SearchService {
     // Bio match
     if (bio.includes(query)) {
       score += 30;
-    }
-
-    // Boost by rating
-    if (user.rating) {
-      score += user.rating * 10;
     }
 
     return score;

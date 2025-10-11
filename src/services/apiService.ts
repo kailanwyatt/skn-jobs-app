@@ -60,10 +60,19 @@ class ApiService {
 
   // Authentication endpoints
   async login(email: string, password: string): Promise<{ token: string; user: User }> {
-    return this.request('/auth/login', {
+    const response = await this.request<any>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ username: email, password }),
     });
+    
+    if (response.success) {
+      this.setToken(response.token);
+      return {
+        token: response.token,
+        user: response.user
+      };
+    }
+    throw new Error(response.message || 'Login failed');
   }
 
   async register(userData: {
@@ -73,38 +82,72 @@ class ApiService {
     phone: string;
     location: string;
   }): Promise<{ token: string; user: User }> {
-    return this.request('/auth/register', {
+    const response = await this.request<any>('/auth/register', {
       method: 'POST',
-      body: JSON.stringify(userData),
+      body: JSON.stringify({
+        username: userData.email,
+        email: userData.email,
+        password: userData.password,
+        first_name: userData.name,
+        last_name: ''
+      }),
     });
+    
+    if (response.success) {
+      this.setToken(response.token);
+      return {
+        token: response.token,
+        user: response.user
+      };
+    }
+    throw new Error(response.message || 'Registration failed');
   }
 
-  // User endpoints
+  // User/Worker endpoints
   async getUsers(params?: {
     location?: string;
-    role?: string;
     search?: string;
+    page?: number;
+    per_page?: number;
   }): Promise<User[]> {
     const queryParams = new URLSearchParams();
     if (params?.location) queryParams.append('location', params.location);
-    if (params?.role) queryParams.append('role', params.role);
     if (params?.search) queryParams.append('search', params.search);
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.per_page) queryParams.append('per_page', params.per_page.toString());
 
     const queryString = queryParams.toString();
-    const endpoint = queryString ? `/users?${queryString}` : '/users';
+    const endpoint = queryString ? `/workers?${queryString}` : '/workers';
     
-    return this.request<User[]>(endpoint);
+    const response = await this.request<any>(endpoint);
+    return response.success ? response.data : [];
   }
 
   async getUser(id: string): Promise<User> {
-    return this.request<User>(`/users/${id}`);
+    const response = await this.request<any>(`/workers/${id}`);
+    if (response.success) {
+      return response.data;
+    }
+    throw new Error('User not found');
   }
 
-  async updateUser(id: string, userData: Partial<User>): Promise<User> {
-    return this.request<User>(`/users/${id}`, {
+  async getCurrentUser(): Promise<User> {
+    const response = await this.request<any>('/auth/me');
+    if (response.success) {
+      return response.user;
+    }
+    throw new Error('User not found');
+  }
+
+  async updateUserProfile(userData: Partial<User>): Promise<User> {
+    const response = await this.request<any>('/profile', {
       method: 'PUT',
       body: JSON.stringify(userData),
     });
+    if (response.success) {
+      return response.data;
+    }
+    throw new Error('Update failed');
   }
 
   // Service endpoints
@@ -112,118 +155,144 @@ class ApiService {
     category?: string;
     location?: string;
     search?: string;
-    featured?: boolean;
-    limit?: number;
-    offset?: number;
+    price_min?: number;
+    price_max?: number;
+    page?: number;
+    per_page?: number;
   }): Promise<Service[]> {
     const queryParams = new URLSearchParams();
     if (params?.category) queryParams.append('category', params.category);
     if (params?.location) queryParams.append('location', params.location);
     if (params?.search) queryParams.append('search', params.search);
-    if (params?.featured !== undefined) queryParams.append('featured', params.featured.toString());
-    if (params?.limit) queryParams.append('limit', params.limit.toString());
-    if (params?.offset) queryParams.append('offset', params.offset.toString());
+    if (params?.price_min) queryParams.append('price_min', params.price_min.toString());
+    if (params?.price_max) queryParams.append('price_max', params.price_max.toString());
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.per_page) queryParams.append('per_page', params.per_page.toString());
 
     const queryString = queryParams.toString();
     const endpoint = queryString ? `/services?${queryString}` : '/services';
     
-    return this.request<Service[]>(endpoint);
+    const response = await this.request<any>(endpoint);
+    return response.success ? response.data : [];
   }
 
   async getService(id: string): Promise<Service> {
-    return this.request<Service>(`/services/${id}`);
+    const response = await this.request<any>(`/services/${id}`);
+    if (response.success) {
+      return response.data;
+    }
+    throw new Error('Service not found');
   }
 
-  async createService(serviceData: Omit<Service, 'id' | 'createdAt'>): Promise<Service> {
-    return this.request<Service>('/services', {
+  async createService(serviceData: {
+    title: string;
+    content: string;
+    price: number;
+    price_type: string;
+    location: string;
+    category: string;
+    images?: string[];
+  }): Promise<Service> {
+    const response = await this.request<any>('/services', {
       method: 'POST',
       body: JSON.stringify(serviceData),
     });
-  }
-
-  async updateService(id: string, serviceData: Partial<Service>): Promise<Service> {
-    return this.request<Service>(`/services/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(serviceData),
-    });
-  }
-
-  async deleteService(id: string): Promise<void> {
-    return this.request<void>(`/services/${id}`, {
-      method: 'DELETE',
-    });
+    if (response.success) {
+      return response.data;
+    }
+    throw new Error('Service creation failed');
   }
 
   // Job endpoints
   async getJobs(params?: {
     category?: string;
     location?: string;
-    status?: string;
     search?: string;
-    limit?: number;
-    offset?: number;
+    budget_min?: number;
+    budget_max?: number;
+    urgency?: string;
+    page?: number;
+    per_page?: number;
   }): Promise<Job[]> {
     const queryParams = new URLSearchParams();
     if (params?.category) queryParams.append('category', params.category);
     if (params?.location) queryParams.append('location', params.location);
-    if (params?.status) queryParams.append('status', params.status);
     if (params?.search) queryParams.append('search', params.search);
-    if (params?.limit) queryParams.append('limit', params.limit.toString());
-    if (params?.offset) queryParams.append('offset', params.offset.toString());
+    if (params?.budget_min) queryParams.append('budget_min', params.budget_min.toString());
+    if (params?.budget_max) queryParams.append('budget_max', params.budget_max.toString());
+    if (params?.urgency) queryParams.append('urgency', params.urgency);
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.per_page) queryParams.append('per_page', params.per_page.toString());
 
     const queryString = queryParams.toString();
     const endpoint = queryString ? `/jobs?${queryString}` : '/jobs';
     
-    return this.request<Job[]>(endpoint);
+    const response = await this.request<any>(endpoint);
+    return response.success ? response.data : [];
   }
 
   async getJob(id: string): Promise<Job> {
-    return this.request<Job>(`/jobs/${id}`);
+    const response = await this.request<any>(`/jobs/${id}`);
+    if (response.success) {
+      return response.data;
+    }
+    throw new Error('Job not found');
   }
 
-  async createJob(jobData: Omit<Job, 'id' | 'createdAt' | 'applicationsCount'>): Promise<Job> {
-    return this.request<Job>('/jobs', {
+  async createJob(jobData: {
+    title: string;
+    content: string;
+    budget: number;
+    budget_type: string;
+    location: string;
+    category: string;
+    deadline?: string;
+    urgency?: string;
+  }): Promise<Job> {
+    const response = await this.request<any>('/jobs', {
       method: 'POST',
       body: JSON.stringify(jobData),
     });
-  }
-
-  async updateJob(id: string, jobData: Partial<Job>): Promise<Job> {
-    return this.request<Job>(`/jobs/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(jobData),
-    });
-  }
-
-  async deleteJob(id: string): Promise<void> {
-    return this.request<void>(`/jobs/${id}`, {
-      method: 'DELETE',
-    });
+    if (response.success) {
+      return response.data;
+    }
+    throw new Error('Job creation failed');
   }
 
   // Category endpoints
   async getCategories(type?: 'service' | 'job'): Promise<Category[]> {
-    const endpoint = type ? `/categories?type=${type}` : '/categories';
-    return this.request<Category[]>(endpoint);
+    if (type === 'service') {
+      return this.getServiceCategories();
+    } else if (type === 'job') {
+      return this.getJobCategories();
+    }
+    // Return both service and job categories
+    const [serviceCategories, jobCategories] = await Promise.all([
+      this.getServiceCategories(),
+      this.getJobCategories()
+    ]);
+    return [...serviceCategories, ...jobCategories];
   }
 
   async getServiceCategories(): Promise<Category[]> {
-    return this.request<Category[]>('/categories/service');
+    const response = await this.request<any>('/categories/services');
+    return response.success ? response.data : [];
   }
 
   async getJobCategories(): Promise<Category[]> {
-    return this.request<Category[]>('/categories/job');
+    const response = await this.request<any>('/categories/jobs');
+    return response.success ? response.data : [];
   }
 
   // Search endpoint
   async search(query: string, params?: {
-    type?: 'all' | 'services' | 'jobs' | 'users';
+    type?: 'all' | 'services' | 'jobs' | 'workers';
     location?: string;
     category?: string;
   }): Promise<{
     services: Service[];
     jobs: Job[];
-    users: User[];
+    workers: User[];
   }> {
     const queryParams = new URLSearchParams();
     queryParams.append('q', query);
@@ -231,34 +300,87 @@ class ApiService {
     if (params?.location) queryParams.append('location', params.location);
     if (params?.category) queryParams.append('category', params.category);
 
-    return this.request(`/search?${queryParams.toString()}`);
+    const response = await this.request<any>(`/search?${queryParams.toString()}`);
+    return response.success ? response.data : { services: [], jobs: [], workers: [] };
   }
 
   // Chat endpoints
   async getConversations(): Promise<any[]> {
-    return this.request<any[]>('/chat/conversations');
+    const response = await this.request<any>('/chat/conversations');
+    return response.success ? response.data : [];
   }
 
-  async getMessages(conversationId: string): Promise<any[]> {
-    return this.request<any[]>(`/chat/conversations/${conversationId}/messages`);
+  async getMessages(conversationId: string, params?: {
+    page?: number;
+    per_page?: number;
+  }): Promise<any[]> {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.per_page) queryParams.append('per_page', params.per_page.toString());
+
+    const queryString = queryParams.toString();
+    const endpoint = queryString 
+      ? `/chat/messages/${conversationId}?${queryString}` 
+      : `/chat/messages/${conversationId}`;
+    
+    const response = await this.request<any>(endpoint);
+    return response.success ? response.data : [];
   }
 
-  async sendMessage(conversationId: string, message: string): Promise<any> {
-    return this.request<any>(`/chat/conversations/${conversationId}/messages`, {
+  async sendMessage(recipientId: number, message: string, messageType: string = 'text'): Promise<any> {
+    const response = await this.request<any>('/chat/send', {
       method: 'POST',
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({
+        recipient_id: recipientId,
+        message: message,
+        message_type: messageType
+      }),
     });
+    if (response.success) {
+      return response.data;
+    }
+    throw new Error('Failed to send message');
   }
 
-  // Notification endpoints
-  async getNotifications(): Promise<any[]> {
-    return this.request<any[]>('/notifications');
-  }
-
-  async markNotificationRead(notificationId: string): Promise<void> {
-    return this.request<void>(`/notifications/${notificationId}/read`, {
+  async markMessageRead(conversationId: string): Promise<void> {
+    await this.request<any>(`/chat/conversations/${conversationId}/read`, {
       method: 'PUT',
     });
+  }
+
+  // Statistics endpoint
+  async getStats(): Promise<{
+    total_services: number;
+    total_jobs: number;
+    total_users: number;
+    total_categories: number;
+  }> {
+    const response = await this.request<any>('/stats');
+    return response.success ? response.data : {
+      total_services: 0,
+      total_jobs: 0,
+      total_users: 0,
+      total_categories: 0
+    };
+  }
+
+  // Logout endpoint
+  async logout(): Promise<void> {
+    await this.request<any>('/auth/logout', {
+      method: 'POST',
+    });
+  }
+
+  // Refresh token endpoint
+  async refreshToken(): Promise<{ token: string }> {
+    const response = await this.request<any>('/auth/refresh', {
+      method: 'POST',
+    });
+    if (response.success) {
+      this.setToken(response.token);
+      return { token: response.token };
+    }
+    throw new Error('Token refresh failed');
   }
 }
 
