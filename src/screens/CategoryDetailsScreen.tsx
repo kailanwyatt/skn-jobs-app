@@ -274,7 +274,25 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
             }}
           >
             <View style={styles.itemContent}>
-              <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
+              <View style={styles.itemHeader}>
+                <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
+                <View style={styles.itemTypeBadge}>
+                  <Text style={styles.itemTypeText}>
+                    {'budget' in item ? 'Job' : 'Service'}
+                  </Text>
+                </View>
+              </View>
+              
+              {/* Category */}
+              {item.categories && item.categories.length > 0 && (
+                <View style={styles.categoryContainer}>
+                  <Ionicons name="pricetag-outline" size={12} color="#666" />
+                  <Text style={styles.categoryText}>
+                    {item.categories[0].name}
+                  </Text>
+                </View>
+              )}
+              
               <Text style={styles.itemDescription} numberOfLines={2}>{item.description}</Text>
               <View style={styles.itemMeta}>
                 <Text style={styles.itemPrice}>
@@ -646,12 +664,41 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: 12,
   },
+  itemHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 6,
+  },
   itemTitle: {
     fontSize: 16,
     fontWeight: '600',
     color: '#333',
-    marginBottom: 6,
+    flex: 1,
+    marginRight: 8,
     lineHeight: 20,
+  },
+  itemTypeBadge: {
+    backgroundColor: '#f0f8f0',
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  itemTypeText: {
+    fontSize: 10,
+    color: '#2E7D32',
+    fontWeight: '600',
+  },
+  categoryContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  categoryText: {
+    fontSize: 12,
+    color: '#666',
+    marginLeft: 4,
+    fontWeight: '500',
   },
   itemDescription: {
     fontSize: 14,

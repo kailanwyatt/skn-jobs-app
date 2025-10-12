@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { useApp } from '../contexts/AppContext';
+import { ImageModal } from '../components/ImageModal';
 
 const { width } = Dimensions.get('window');
 
@@ -24,6 +25,8 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
 }) => {
   const { serviceId } = route.params;
   const { services, users, banUser, banUserFromJob } = useApp();
+  const [imageModalVisible, setImageModalVisible] = useState(false);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
   const service = services.find(s => s.id.toString() === serviceId.toString());
   
@@ -47,6 +50,15 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
       vendorId: service.provider.id,
       vendorName: service.provider.name 
     });
+  };
+
+  const handleImagePress = (index: number) => {
+    setSelectedImageIndex(index);
+    setImageModalVisible(true);
+  };
+
+  const handleCloseImageModal = () => {
+    setImageModalVisible(false);
   };
 
   const handleBanUser = async (userId: string, userName: string) => {
@@ -99,7 +111,9 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
     <ScrollView style={styles.container}>
       {/* Header Image */}
       {service.images && service.images.length > 0 && (
-        <Image source={{ uri: service.images[0] }} style={styles.headerImage} />
+        <TouchableOpacity onPress={() => handleImagePress(0)}>
+          <Image source={{ uri: service.images[0] }} style={styles.headerImage} />
+        </TouchableOpacity>
       )}
 
       {/* Service Info */}
@@ -139,11 +153,11 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
             <View style={styles.providerInfo}>
               <Text style={styles.providerName}>{service.provider.name}</Text>
               <Text style={styles.providerBio} numberOfLines={2}>
-                {service.provider.bio || 'No bio available'}
+                {(service.provider as any).bio || 'No bio available'}
               </Text>
               <View style={styles.providerStats}>
                 <Text style={styles.providerJobs}>
-                  {service.provider.total_jobs || 0} jobs completed
+                  {(service.provider as any).total_jobs || 0} jobs completed
                 </Text>
               </View>
             </View>
@@ -151,16 +165,21 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
         </View>
 
         {/* Gallery */}
-        {service.images && service.images.length > 1 && (
+        {service.images && service.images.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Gallery</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              {service.images.slice(1).map((image, index) => (
-                <Image 
-                  key={index} 
-                  source={{ uri: image }} 
-                  style={styles.galleryImage} 
-                />
+              {service.images.map((image, index) => (
+                <TouchableOpacity
+                  key={index}
+                  onPress={() => handleImagePress(index)}
+                  style={styles.imageContainer}
+                >
+                  <Image 
+                    source={{ uri: image }} 
+                    style={styles.galleryImage} 
+                  />
+                </TouchableOpacity>
               ))}
             </ScrollView>
           </View>
@@ -177,6 +196,15 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
         </View>
 
       </View>
+      
+      {/* Image Modal */}
+      <ImageModal
+        visible={imageModalVisible}
+        images={service.images || []}
+        initialIndex={selectedImageIndex}
+        onClose={handleCloseImageModal}
+        title="Service Gallery"
+      />
     </ScrollView>
   );
 };
@@ -285,6 +313,9 @@ const styles = StyleSheet.create({
     height: 120,
     borderRadius: 8,
     marginRight: 12,
+  },
+  imageContainer: {
+    marginRight: 8,
   },
   actionButtons: {
     flexDirection: 'row',

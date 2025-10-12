@@ -15,6 +15,7 @@ import { useApp } from '../contexts/AppContext';
 import { IslandToggle } from '../components/IslandToggle';
 import { SearchSection } from '../components/SearchSection';
 import { Header } from '../components/Header';
+import { Categories } from '../components/Categories';
 
 // Utility function to decode HTML entities
 const decodeHtmlEntities = (text: string): string => {
@@ -32,18 +33,29 @@ interface ServicesScreenProps {
 }
 
 export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) => {
-  const { selectedIsland, services, jobs, loading } = useApp();
+  const { selectedIsland, services, jobs, loading, categories } = useApp();
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
   const filteredServices = services.filter(service => {
-    if (selectedIsland === 'both') return true;
-    return service.location === selectedIsland || service.location === 'both';
+    const matchesIsland = selectedIsland === 'both' || 
+      service.location === selectedIsland || 
+      service.location === 'both';
+    const matchesCategory = !selectedCategory || 
+      service.categories?.some(cat => cat.id.toString() === selectedCategory);
+    
+    return matchesIsland && matchesCategory;
   });
 
   const filteredJobs = jobs.filter(job => {
-    if (selectedIsland === 'both') return true;
-    return job.location === selectedIsland || job.location === 'both';
+    const matchesIsland = selectedIsland === 'both' || 
+      job.location === selectedIsland || 
+      job.location === 'both';
+    const matchesCategory = !selectedCategory || 
+      job.categories?.some(cat => cat.id.toString() === selectedCategory);
+    
+    return matchesIsland && matchesCategory;
   });
 
   const items = [...filteredJobs, ...filteredServices];
@@ -102,6 +114,15 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
         prompt="Browse jobs and services"
       />
 
+
+      {/* Categories */}
+      <Categories 
+        categories={categories}
+        selectedCategory={selectedCategory}
+        onCategorySelect={setSelectedCategory}
+        showAll={true}
+        maxItems={6}
+      />
 
       {/* Quick Actions */}
       <View style={styles.section}>
@@ -163,7 +184,25 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
             }}
           >
             <View style={styles.itemContent}>
-              <Text style={styles.itemTitle} numberOfLines={2}>{decodeHtmlEntities(item.title)}</Text>
+              <View style={styles.itemHeader}>
+                <Text style={styles.itemTitle} numberOfLines={2}>{decodeHtmlEntities(item.title)}</Text>
+                <View style={styles.itemTypeBadge}>
+                  <Text style={styles.itemTypeText}>
+                    {'budget' in item ? 'Job' : 'Service'}
+                  </Text>
+                </View>
+              </View>
+              
+              {/* Category */}
+              {item.categories && item.categories.length > 0 && (
+                <View style={styles.categoryContainer}>
+                  <Ionicons name="pricetag-outline" size={12} color="#666" />
+                  <Text style={styles.categoryText}>
+                    {decodeHtmlEntities(item.categories[0].name)}
+                  </Text>
+                </View>
+              )}
+              
               <Text style={styles.itemDescription} numberOfLines={2}>{decodeHtmlEntities(item.description)}</Text>
               <View style={styles.itemMeta}>
                 <Text style={styles.itemPrice}>
@@ -419,12 +458,41 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: 12,
   },
+  itemHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 6,
+  },
   itemTitle: {
     fontSize: 16,
     fontWeight: '600',
     color: '#333',
-    marginBottom: 6,
+    flex: 1,
+    marginRight: 8,
     lineHeight: 20,
+  },
+  itemTypeBadge: {
+    backgroundColor: '#f0f8f0',
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  itemTypeText: {
+    fontSize: 10,
+    color: '#2E7D32',
+    fontWeight: '600',
+  },
+  categoryContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  categoryText: {
+    fontSize: 12,
+    color: '#666',
+    marginLeft: 4,
+    fontWeight: '500',
   },
   itemDescription: {
     fontSize: 14,

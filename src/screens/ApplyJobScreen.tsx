@@ -46,7 +46,7 @@ export const ApplyJobScreen: React.FC<ApplyJobScreenProps> = ({ navigation, rout
       return;
     }
 
-    if (coverMessage.trim().length < 20) {
+    if (coverMessage.trim().length < 5) {
       Alert.alert('Error', 'Cover message must be at least 20 characters long');
       return;
     }

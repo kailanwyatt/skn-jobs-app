@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { useApp } from '../contexts/AppContext';
+import { ImageModal } from '../components/ImageModal';
 
 const { width } = Dimensions.get('window');
 
@@ -24,6 +25,8 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
 }) => {
   const { jobId } = route.params;
   const { jobs, users, banUser, banUserFromJob } = useApp();
+  const [imageModalVisible, setImageModalVisible] = useState(false);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
   const job = jobs.find(j => j.id.toString() === jobId.toString());
   
@@ -51,6 +54,15 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
       vendorId: job.client.id,
       vendorName: job.client.name 
     });
+  };
+
+  const handleImagePress = (index: number) => {
+    setSelectedImageIndex(index);
+    setImageModalVisible(true);
+  };
+
+  const handleCloseImageModal = () => {
+    setImageModalVisible(false);
   };
 
   const handleViewApplications = () => {
@@ -107,7 +119,9 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
     <ScrollView style={styles.container}>
       {/* Header Image */}
       {job.images && job.images.length > 0 && (
-        <Image source={{ uri: job.images[0] }} style={styles.headerImage} />
+        <TouchableOpacity onPress={() => handleImagePress(0)}>
+          <Image source={{ uri: job.images[0] }} style={styles.headerImage} />
+        </TouchableOpacity>
       )}
 
       {/* Job Info */}
@@ -195,16 +209,21 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
         </View>
 
         {/* Gallery */}
-        {job.images && job.images.length > 1 && (
+        {job.images && job.images.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Images</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              {job.images.slice(1).map((image, index) => (
-                <Image 
-                  key={index} 
-                  source={{ uri: image }} 
-                  style={styles.galleryImage} 
-                />
+              {job.images.map((image, index) => (
+                <TouchableOpacity
+                  key={index}
+                  onPress={() => handleImagePress(index)}
+                  style={styles.imageContainer}
+                >
+                  <Image 
+                    source={{ uri: image }} 
+                    style={styles.galleryImage} 
+                  />
+                </TouchableOpacity>
               ))}
             </ScrollView>
           </View>
@@ -221,6 +240,15 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
         </View>
 
       </View>
+      
+      {/* Image Modal */}
+      <ImageModal
+        visible={imageModalVisible}
+        images={job.images || []}
+        initialIndex={selectedImageIndex}
+        onClose={handleCloseImageModal}
+        title="Job Gallery"
+      />
     </ScrollView>
   );
 };
@@ -383,6 +411,9 @@ const styles = StyleSheet.create({
     height: 120,
     borderRadius: 8,
     marginRight: 12,
+  },
+  imageContainer: {
+    marginRight: 8,
   },
   actionButtons: {
     flexDirection: 'row',
