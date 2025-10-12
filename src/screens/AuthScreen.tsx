@@ -9,10 +9,13 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  ActivityIndicator,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { StorageService } from '../services/storage';
 import { ENV } from '../utils/env';
+import { otpService } from '../services/otpService';
 
 interface AuthScreenProps {
   navigation: any;
@@ -22,7 +25,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
   const [isLogin, setIsLogin] = useState(true);
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
   const { login, register } = useApp();
 
   const isDev = ENV.IS_DEV;
@@ -33,9 +39,24 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
       return;
     }
 
-    if (!password.trim()) {
-      Alert.alert('Error', 'Please enter a password');
+    if (!otpService.validatePhoneNumber(phone)) {
+      Alert.alert('Error', 'Please enter a valid phone number (e.g., 869-XXX-XXXX)');
       return;
+    }
+
+    if (!isLogin) {
+      if (!name.trim()) {
+        Alert.alert('Error', 'Please enter your name');
+        return;
+      }
+      if (!email.trim()) {
+        Alert.alert('Error', 'Please enter your email');
+        return;
+      }
+      if (!password.trim()) {
+        Alert.alert('Error', 'Please enter a password');
+        return;
+      }
     }
 
     setLoading(true);
@@ -46,7 +67,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
         const mockUser = {
           id: 'dev-user-1',
           phone: phone.trim(),
-          name: phone.trim(),
+          name: isLogin ? phone.trim() : name.trim(),
           role: 'both',
           location: 'both',
           joinedDate: new Date().toISOString(),
@@ -58,21 +79,30 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
         return;
       }
 
-      // Use real API authentication
-      if (isLogin) {
-        await login(phone.trim(), password);
-      } else {
-        await register({
-          name: phone.trim(),
-          email: phone.trim(),
-          password: password,
-          phone: phone.trim(),
-          location: 'both',
+      // Send OTP for phone verification
+      const normalizedPhone = otpService.normalizePhoneNumber(phone);
+      const otpResult = await otpService.sendOTP(normalizedPhone);
+      
+      if (otpResult.success) {
+        setOtpSent(true);
+        
+        // Navigate to OTP verification screen
+        navigation.navigate('OTPVerification', {
+          phoneNumber: normalizedPhone,
+          isRegistration: !isLogin,
+          userData: !isLogin ? {
+            name: name.trim(),
+            email: email.trim(),
+            password: password,
+            location: 'both'
+          } : undefined
         });
+      } else {
+        Alert.alert('Error', otpResult.message);
       }
-      navigation.navigate('MainTabs');
 
     } catch (error) {
+      console.error('Auth error:', error);
       Alert.alert('Error', 'Authentication failed. Please try again.');
     } finally {
       setLoading(false);
@@ -97,7 +127,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
             <Text style={styles.label}>Phone Number</Text>
             <TextInput
               style={styles.input}
-              placeholder="+1-869-XXX-XXXX"
+              placeholder="869-XXX-XXXX"
               value={phone}
               onChangeText={setPhone}
               keyboardType="phone-pad"
@@ -105,42 +135,57 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
             />
           </View>
 
-          {isLogin && (
-            <View style={styles.inputContainer}>
-              <Text style={styles.label}>Password</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Enter your password"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                autoCapitalize="none"
-              />
-            </View>
+          {!isLogin && (
+            <>
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Full Name</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter your full name"
+                  value={name}
+                  onChangeText={setName}
+                  autoCapitalize="words"
+                />
+              </View>
+
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Email Address</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter your email"
+                  value={email}
+                  onChangeText={setEmail}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                />
+              </View>
+            </>
           )}
 
-          {!isLogin && (
-            <View style={styles.inputContainer}>
-              <Text style={styles.label}>Password</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Create a password"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                autoCapitalize="none"
-              />
-            </View>
-          )}
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Password</Text>
+            <TextInput
+              style={styles.input}
+              placeholder={isLogin ? "Enter your password" : "Create a password"}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoCapitalize="none"
+            />
+          </View>
 
           <TouchableOpacity
             style={[styles.authButton, loading && styles.disabledButton]}
             onPress={handleAuth}
             disabled={loading}
           >
-            <Text style={styles.authButtonText}>
-              {loading ? 'Please wait...' : (isLogin ? 'Login' : 'Register')}
-            </Text>
+            {loading ? (
+              <ActivityIndicator color="#fff" size="small" />
+            ) : (
+              <Text style={styles.authButtonText}>
+                {loading ? 'Please wait...' : (isLogin ? 'Send Verification Code' : 'Create Account')}
+              </Text>
+            )}
           </TouchableOpacity>
 
           {isDev && (
@@ -160,6 +205,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
                 ? "Don't have an account? Register"
                 : 'Already have an account? Login'}
             </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.cancelButton}
+            onPress={() => navigation.navigate('MainTabs')}
+          >
+            <Text style={styles.cancelText}>Cancel</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -258,5 +310,14 @@ const styles = StyleSheet.create({
     color: '#2E7D32',
     fontSize: 14,
     fontWeight: '500',
+  },
+  cancelButton: {
+    marginTop: 16,
+    alignItems: 'center',
+  },
+  cancelText: {
+    color: '#666',
+    fontSize: 14,
+    textDecorationLine: 'underline',
   },
 });

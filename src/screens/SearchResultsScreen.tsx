@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { SearchService, SearchResult, SearchFilters } from '../services/searchService';
 import { Island } from '../types';
-import { MOCK_CATEGORIES } from '../constants/mockData';
+import { useApp } from '../contexts/AppContext';
 
 const { width } = Dimensions.get('window');
 
@@ -33,6 +33,7 @@ export const SearchResultsScreen = ({
   navigation,
   route
 }: SearchResultsScreenProps) => {
+  const { categories } = useApp();
   const { query: initialQuery = '', initialFilters = {} } = route.params || {};
   const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -49,11 +50,14 @@ export const SearchResultsScreen = ({
   }, [query, filters]);
 
   const performSearch = async () => {
-    if (!query.trim()) return;
+    if (!query.trim() || query.trim().length < 3) {
+      setResults([]);
+      return;
+    }
 
     setIsLoading(true);
     try {
-      const searchResults = searchService.search(query, filters);
+      const searchResults = await searchService.search(query, filters);
       const sortedResults = sortResults(searchResults);
       setResults(sortedResults);
     } catch (error) {
@@ -83,6 +87,8 @@ export const SearchResultsScreen = ({
   };
 
   const getFilteredResults = () => {
+    if (!results || !Array.isArray(results)) return [];
+    
     switch (activeTab) {
       case 'services':
         return results.filter(result => result.type === 'service');
@@ -288,20 +294,20 @@ export const SearchResultsScreen = ({
         <View style={styles.categoryFiltersContainer}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={styles.categoryFilters}>
-              {MOCK_CATEGORIES.map(category => (
+              {categories.map(category => (
                 <TouchableOpacity
                   key={category.id}
                   style={[
                     styles.categoryFilterButton,
-                    filters.category === category.id && styles.categoryFilterButtonActive
+                    filters.category === category.id.toString() && styles.categoryFilterButtonActive
                   ]}
                   onPress={() => handleFilterChange({ 
-                    category: filters.category === category.id ? undefined : category.id 
+                    category: filters.category === category.id.toString() ? undefined : category.id.toString()
                   })}
                 >
                   <Text style={[
                     styles.categoryFilterText,
-                    filters.category === category.id && styles.categoryFilterTextActive
+                    filters.category === category.id.toString() && styles.categoryFilterTextActive
                   ]}>
                     {category.name}
                   </Text>
@@ -329,11 +335,11 @@ export const SearchResultsScreen = ({
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <View style={styles.tabsRow}>
             {[
-              { key: 'all', label: 'All', count: results.length },
-              { key: 'services', label: 'Services', count: results.filter(r => r.type === 'service').length },
-              { key: 'jobs', label: 'Jobs', count: results.filter(r => r.type === 'job').length },
-              { key: 'providers', label: 'Providers', count: results.filter(r => r.type === 'user').length },
-              { key: 'categories', label: 'Categories', count: results.filter(r => r.type === 'category').length }
+              { key: 'all', label: 'All', count: results?.length || 0 },
+              { key: 'services', label: 'Services', count: results?.filter(r => r.type === 'service').length || 0 },
+              { key: 'jobs', label: 'Jobs', count: results?.filter(r => r.type === 'job').length || 0 },
+              { key: 'providers', label: 'Providers', count: results?.filter(r => r.type === 'user').length || 0 },
+              { key: 'categories', label: 'Categories', count: results?.filter(r => r.type === 'category').length || 0 }
             ].map(tab => (
               <TouchableOpacity
                 key={tab.key}
@@ -373,11 +379,19 @@ export const SearchResultsScreen = ({
             <ActivityIndicator size="large" color="#FF6B35" />
             <Text style={styles.loadingText}>Searching...</Text>
           </View>
+        ) : query.trim() && query.trim().length < 3 ? (
+          <View style={styles.emptyContainer}>
+            <Ionicons name="search-outline" size={64} color="#ccc" />
+            <Text style={styles.emptyText}>Type at least 3 characters</Text>
+            <Text style={styles.emptySubtext}>
+              Keep typing to search for services, jobs, and providers
+            </Text>
+          </View>
         ) : (
           <FlatList
-            data={getFilteredResults()}
+            data={getFilteredResults().filter(item => item && item.id)}
             renderItem={renderResult}
-            keyExtractor={(item) => item.id}
+              keyExtractor={(item) => item?.id?.toString() || 'unknown'}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.resultsList}
             ListEmptyComponent={

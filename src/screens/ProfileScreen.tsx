@@ -11,6 +11,17 @@ import {
 import { useApp } from '../contexts/AppContext';
 import { StorageService } from '../services/storage';
 
+// Utility function to decode HTML entities
+const decodeHtmlEntities = (text: string): string => {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ');
+};
+
 interface ProfileScreenProps {
   navigation: any;
 }
@@ -41,7 +52,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
           style: 'destructive',
           onPress: async () => {
             await logout();
-            navigation.navigate('Auth');
+            navigation.navigate('MainTabs');
           },
         },
       ]
@@ -86,11 +97,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
       {/* Profile Header */}
       <View style={styles.header}>
         <Image 
-          source={{ uri: user.profilePhoto || 'https://via.placeholder.com/100' }} 
+          source={{ uri: user.avatar_url || 'https://via.placeholder.com/100' }} 
           style={styles.profileImage} 
         />
-        <Text style={styles.userName}>{user.name}</Text>
-        <Text style={styles.userPhone}>{user.phone}</Text>
+        <Text style={styles.userName}>{decodeHtmlEntities(user.display_name || user.first_name || 'User')}</Text>
+        <Text style={styles.userPhone}>{user.phone || 'No phone number'}</Text>
         
         <View style={styles.preferenceContainer}>
           <Text style={styles.preferenceLabel}>Current Mode:</Text>
@@ -106,12 +117,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
       {/* Quick Stats */}
       <View style={styles.statsContainer}>
         <View style={styles.statItem}>
-          <Text style={styles.statValue}>{user.totalJobs || 0}</Text>
+          <Text style={styles.statValue}>{user.total_jobs || 0}</Text>
           <Text style={styles.statLabel}>Jobs</Text>
         </View>
         <View style={styles.statItem}>
           <Text style={styles.statValue}>
-            {new Date(user.joinedDate).toLocaleDateString()}
+            {user.registered_date ? new Date(user.registered_date).toLocaleDateString() : 'N/A'}
           </Text>
           <Text style={styles.statLabel}>Joined</Text>
         </View>

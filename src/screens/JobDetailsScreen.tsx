@@ -9,7 +9,6 @@ import {
   Dimensions,
 } from 'react-native';
 import { useApp } from '../contexts/AppContext';
-import { MOCK_JOBS, MOCK_USERS } from '../constants/mockData';
 
 const { width } = Dimensions.get('window');
 
@@ -23,9 +22,9 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
   route 
 }) => {
   const { jobId } = route.params;
-  const { userPreference } = useApp();
+  const { userPreference, jobs, users } = useApp();
 
-  const job = MOCK_JOBS.find(j => j.id === jobId);
+  const job = jobs.find(j => j.id.toString() === jobId.toString());
   
   if (!job) {
     return (
@@ -52,7 +51,10 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
   };
 
   const handleViewClientProfile = () => {
-    navigation.navigate('UserProfile', { userId: job.client.id });
+    navigation.navigate('VendorProfile', { 
+      vendorId: job.client.id,
+      vendorName: job.client.name 
+    });
   };
 
   return (
@@ -88,8 +90,8 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
 
         {/* Status Badge */}
         <View style={styles.statusContainer}>
-          <View style={[styles.statusBadge, styles[`status${job.status.charAt(0).toUpperCase() + job.status.slice(1).replace('_', '')}`]]}>
-            <Text style={styles.statusText}>{job.status.replace('_', ' ').toUpperCase()}</Text>
+          <View style={[styles.statusBadge, styles[`status${(job.status || 'active').charAt(0).toUpperCase() + (job.status || 'active').slice(1).replace('_', '')}`]]}>
+            <Text style={styles.statusText}>{(job.status || 'active').replace('_', ' ').toUpperCase()}</Text>
           </View>
         </View>
 

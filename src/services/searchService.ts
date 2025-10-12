@@ -1,5 +1,6 @@
 import { Service, Job, User, Category, Island } from '../types';
 import { apiService } from './apiService';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export interface SearchResult {
   id: string;
@@ -10,9 +11,7 @@ export interface SearchResult {
   subcategory?: string;
   location?: Island;
   price?: number;
-  priceType?: 'fixed' | 'hourly' | 'per_person';
-  rating?: number;
-  reviewsCount?: number;
+  priceType?: 'fixed' | 'hourly' | 'per_person' | 'negotiable';
   provider?: User;
   client?: User;
   images?: string[];
@@ -31,16 +30,14 @@ export interface SearchFilters {
     min: number;
     max: number;
   };
-  rating?: number;
-  availability?: string;
-  status?: string;
+  availability?: 'available' | 'busy' | 'unavailable';
+  status?: 'open' | 'in_progress' | 'completed' | 'cancelled';
 }
 
 export interface SearchSuggestion {
   id: string;
   text: string;
   type: 'recent' | 'popular' | 'category' | 'service' | 'job';
-  category?: string;
   count?: number;
 }
 
@@ -49,18 +46,29 @@ export class SearchService {
   private recentSearches: string[] = [];
   private popularSearches: string[] = [
     'house cleaning',
-    'plumber',
-    'electrician',
-    'photography',
-    'catering',
-    'handyman',
+    'transportation',
+    'plumbing',
+    'electrical work',
     'gardening',
-    'furniture assembly',
-    'event planning',
-    'delivery'
+    'babysitting',
+    'pet care',
+    'moving help',
+    'carpentry',
+    'painting',
+    'delivery service',
+    'computer repair',
+    'photography',
+    'tutoring',
+    'catering'
   ];
 
-  static getInstance(): SearchService {
+  private constructor() {
+    // Initialize with empty array, load from storage asynchronously
+    this.recentSearches = [];
+    this.loadRecentSearches();
+  }
+
+  public static getInstance(): SearchService {
     if (!SearchService.instance) {
       SearchService.instance = new SearchService();
     }
@@ -69,7 +77,9 @@ export class SearchService {
 
   // Main search function
   async search(query: string, filters: SearchFilters = {}): Promise<SearchResult[]> {
-    if (!query.trim()) return [];
+    if (!query.trim() || query.trim().length < 3) return [];
+
+    console.log('SearchService: Starting search for:', query, 'with filters:', filters);
 
     try {
       const searchResults = await apiService.search(query, {
@@ -78,237 +88,86 @@ export class SearchService {
         category: filters.category,
       });
 
+      console.log('SearchService: API returned:', searchResults);
+
+      // Check if searchResults is valid
+      if (!searchResults || typeof searchResults !== 'object') {
+        console.warn('Search API returned invalid results:', searchResults);
+        return [];
+      }
+
       const results: SearchResult[] = [];
 
       // Convert services to SearchResult format
-      searchResults.services.forEach(service => {
-        results.push({
-          id: service.id.toString(),
-          type: 'service',
-          title: service.title,
-          description: service.description,
-          category: service.categories?.[0]?.name,
-          location: service.location as Island,
-          price: service.price,
-          priceType: service.price_type as 'fixed' | 'hourly' | 'negotiable',
-          provider: service.provider,
-          images: service.images,
-          createdAt: service.created_at,
-          relevanceScore: this.calculateServiceRelevance(service, query),
+      if (searchResults.services && Array.isArray(searchResults.services)) {
+        searchResults.services.forEach(service => {
+          if (service && service.id) {
+            results.push({
+              id: service.id.toString(),
+              type: 'service',
+              title: service.title || 'Untitled Service',
+              description: service.description || '',
+              category: service.categories?.[0]?.name,
+              location: service.location as Island,
+              price: service.price,
+              priceType: service.price_type as 'fixed' | 'hourly' | 'negotiable',
+              provider: service.provider,
+              images: service.images,
+              createdAt: service.created_at,
+              relevanceScore: this.calculateServiceRelevance(service, query),
+            });
+          }
         });
-      });
+      }
 
       // Convert jobs to SearchResult format
-      searchResults.jobs.forEach(job => {
-        results.push({
-          id: job.id.toString(),
-          type: 'job',
-          title: job.title,
-          description: job.description,
-          category: job.categories?.[0]?.name,
-          location: job.location as Island,
-          price: job.budget,
-          priceType: job.budget_type as 'fixed' | 'hourly' | 'negotiable',
-          client: job.client,
-          applicationsCount: job.applications_count,
-          createdAt: job.created_at,
-          relevanceScore: this.calculateJobRelevance(job, query),
+      if (searchResults.jobs && Array.isArray(searchResults.jobs)) {
+        searchResults.jobs.forEach(job => {
+          if (job && job.id) {
+            results.push({
+              id: job.id.toString(),
+              type: 'job',
+              title: job.title || 'Untitled Job',
+              description: job.description || '',
+              category: job.categories?.[0]?.name,
+              location: job.location as Island,
+              price: job.budget,
+              priceType: job.budget_type as 'fixed' | 'hourly' | 'negotiable',
+              client: job.client,
+              applicationsCount: job.applications_count,
+              createdAt: job.created_at,
+              relevanceScore: this.calculateJobRelevance(job, query),
+            });
+          }
         });
-      });
+      }
 
       // Convert workers to SearchResult format
-      searchResults.workers.forEach(worker => {
-        results.push({
-          id: worker.id.toString(),
-          type: 'user',
-          title: worker.name,
-          description: worker.bio,
-          location: worker.location as Island,
-          provider: worker,
-          createdAt: worker.joined_date,
-          relevanceScore: this.calculateUserRelevance(worker, query),
+      if (searchResults.workers && Array.isArray(searchResults.workers)) {
+        searchResults.workers.forEach(worker => {
+          if (worker && worker.id) {
+            results.push({
+              id: worker.id.toString(),
+              type: 'user',
+              title: worker.name || worker.display_name || 'Unknown User',
+              description: worker.bio || '',
+              location: worker.location as Island,
+              provider: worker,
+              createdAt: worker.joined_date || worker.registered_date,
+              relevanceScore: this.calculateUserRelevance(worker, query),
+            });
+          }
         });
-      });
+      }
 
       // Sort by relevance score
-      return results.sort((a, b) => b.relevanceScore - a.relevanceScore);
+      const sortedResults = results.sort((a, b) => b.relevanceScore - a.relevanceScore);
+      console.log('SearchService: Returning', sortedResults.length, 'results');
+      return sortedResults;
     } catch (error) {
       console.error('Search failed:', error);
       return [];
     }
-  }
-
-  // Search services
-  private searchServices(query: string, filters: SearchFilters): SearchResult[] {
-    return MOCK_SERVICES
-      .filter(service => {
-        // Apply island filter
-        if (filters.island && filters.island !== 'both') {
-          if (service.location !== filters.island && service.location !== 'both') {
-            return false;
-          }
-        }
-
-        // Apply category filter
-        if (filters.category && service.category !== filters.category) {
-          return false;
-        }
-
-        // Apply subcategory filter
-        if (filters.subcategory && service.subcategory !== filters.subcategory) {
-          return false;
-        }
-
-        // Apply price range filter
-        if (filters.priceRange) {
-          if (service.price < filters.priceRange.min || service.price > filters.priceRange.max) {
-            return false;
-          }
-        }
-
-        // Apply rating filter
-        if (filters.rating && service.rating < filters.rating) {
-          return false;
-        }
-
-        // Apply availability filter
-        if (filters.availability && service.availability !== filters.availability) {
-          return false;
-        }
-
-        return true;
-      })
-      .map(service => {
-        const relevanceScore = this.calculateServiceRelevance(service, query);
-        return {
-          id: service.id,
-          type: 'service' as const,
-          title: service.title,
-          description: service.description,
-          category: service.category,
-          subcategory: service.subcategory,
-          location: service.location,
-          price: service.price,
-          priceType: service.priceType,
-          rating: service.rating,
-          reviewsCount: service.reviewsCount,
-          provider: service.provider,
-          images: service.images,
-          featured: service.featured,
-          createdAt: service.createdAt,
-          relevanceScore
-        };
-      })
-      .filter(result => result.relevanceScore > 0);
-  }
-
-  // Search jobs
-  private searchJobs(query: string, filters: SearchFilters): SearchResult[] {
-    return MOCK_JOBS
-      .filter(job => {
-        // Apply island filter
-        if (filters.island && filters.island !== 'both') {
-          if (job.location !== filters.island && job.location !== 'both') {
-            return false;
-          }
-        }
-
-        // Apply category filter
-        if (filters.category && job.category !== filters.category) {
-          return false;
-        }
-
-        // Apply subcategory filter
-        if (filters.subcategory && job.subcategory !== filters.subcategory) {
-          return false;
-        }
-
-        // Apply price range filter
-        if (filters.priceRange) {
-          if (job.budget < filters.priceRange.min || job.budget > filters.priceRange.max) {
-            return false;
-          }
-        }
-
-        // Apply status filter
-        if (filters.status && job.status !== filters.status) {
-          return false;
-        }
-
-        return true;
-      })
-      .map(job => {
-        const relevanceScore = this.calculateJobRelevance(job, query);
-        return {
-          id: job.id,
-          type: 'job' as const,
-          title: job.title,
-          description: job.description,
-          category: job.category,
-          subcategory: job.subcategory,
-          location: job.location,
-          price: job.budget,
-          priceType: job.budgetType,
-          client: job.client,
-          images: job.images,
-          status: job.status,
-          applicationsCount: job.applicationsCount,
-          createdAt: job.createdAt,
-          relevanceScore
-        };
-      })
-      .filter(result => result.relevanceScore > 0);
-  }
-
-  // Search users
-  private searchUsers(query: string, filters: SearchFilters): SearchResult[] {
-    return MOCK_USERS
-      .filter(user => {
-        // Apply island filter
-        if (filters.island && filters.island !== 'both') {
-          if (user.location !== filters.island && user.location !== 'both') {
-            return false;
-          }
-        }
-
-        // Only include providers
-        if (user.role === 'client') {
-          return false;
-        }
-
-        return true;
-      })
-      .map(user => {
-        const relevanceScore = this.calculateUserRelevance(user, query);
-        return {
-          id: user.id,
-          type: 'user' as const,
-          title: user.name,
-          description: user.bio,
-          location: user.location,
-          rating: user.rating,
-          provider: user,
-          relevanceScore
-        };
-      })
-      .filter(result => result.relevanceScore > 0);
-  }
-
-  // Search categories
-  private searchCategories(query: string): SearchResult[] {
-    return MOCK_CATEGORIES
-      .map(category => {
-        const relevanceScore = this.calculateCategoryRelevance(category, query);
-        return {
-          id: category.id,
-          type: 'category' as const,
-          title: category.name,
-          description: `${category.subcategories?.length || 0} services available`,
-          category: category.id,
-          relevanceScore
-        };
-      })
-      .filter(result => result.relevanceScore > 0);
   }
 
   // Calculate relevance scores
@@ -394,82 +253,40 @@ export class SearchService {
   private calculateCategoryRelevance(category: Category, query: string): number {
     let score = 0;
     const name = category.name.toLowerCase();
+    const description = category.description?.toLowerCase() || '';
 
-    // Exact name match
     if (name.includes(query)) {
       score += 100;
     }
-
-    // Partial name match
     if (name.split(' ').some(word => word.includes(query))) {
       score += 50;
     }
-
+    if (description.includes(query)) {
+      score += 30;
+    }
     return score;
   }
 
   // Get search suggestions
   getSuggestions(query: string): SearchSuggestion[] {
     const suggestions: SearchSuggestion[] = [];
-    const normalizedQuery = query.toLowerCase().trim();
+    const normalizedQuery = query.toLowerCase();
 
-    if (!normalizedQuery) {
-      // Return recent and popular searches when no query
-      suggestions.push(
-        ...this.recentSearches.slice(0, 5).map(search => ({
+    // Add recent searches
+    this.recentSearches.forEach(search => {
+      if (search.toLowerCase().includes(normalizedQuery)) {
+        suggestions.push({
           id: `recent-${search}`,
           text: search,
-          type: 'recent' as const
-        })),
-        ...this.popularSearches.slice(0, 5).map(search => ({
-          id: `popular-${search}`,
-          text: search,
-          type: 'popular' as const
-        }))
-      );
-      return suggestions;
-    }
-
-    // Suggest categories
-    MOCK_CATEGORIES.forEach(category => {
-      if (category.name.toLowerCase().includes(normalizedQuery)) {
-        suggestions.push({
-          id: `category-${category.id}`,
-          text: category.name,
-          type: 'category',
-          category: category.id,
-          count: category.subcategories?.length || 0
+          type: 'recent'
         });
       }
     });
 
-    // Suggest services
-    MOCK_SERVICES.forEach(service => {
-      if (service.title.toLowerCase().includes(normalizedQuery)) {
-        suggestions.push({
-          id: `service-${service.id}`,
-          text: service.title,
-          type: 'service',
-          category: service.category
-        });
-      }
-    });
-
-    // Suggest jobs
-    MOCK_JOBS.forEach(job => {
-      if (job.title.toLowerCase().includes(normalizedQuery)) {
-        suggestions.push({
-          id: `job-${job.id}`,
-          text: job.title,
-          type: 'job',
-          category: job.category
-        });
-      }
-    });
-
-    // Suggest popular searches that match
+    // Add popular searches
     this.popularSearches.forEach(search => {
-      if (search.includes(normalizedQuery) && !suggestions.some(s => s.text === search)) {
+      if (search.toLowerCase().includes(normalizedQuery) && 
+          !this.recentSearches.includes(search)) {
         suggestions.push({
           id: `popular-${search}`,
           text: search,
@@ -481,34 +298,79 @@ export class SearchService {
     return suggestions.slice(0, 10);
   }
 
-  // Add to recent searches
+  // Add recent search
   addRecentSearch(query: string): void {
     if (!query.trim()) return;
 
-    const normalizedQuery = query.toLowerCase().trim();
-    
     // Remove if already exists
-    this.recentSearches = this.recentSearches.filter(search => search !== normalizedQuery);
+    this.recentSearches = this.recentSearches.filter(search => search !== query);
     
     // Add to beginning
-    this.recentSearches.unshift(normalizedQuery);
+    this.recentSearches.unshift(query);
     
     // Keep only last 10
     this.recentSearches = this.recentSearches.slice(0, 10);
+    
+    // Save asynchronously (don't await to avoid blocking)
+    this.saveRecentSearches();
+  }
+
+  // Get recent searches
+  getRecentSearches(): string[] {
+    return [...this.recentSearches];
+  }
+
+  // Get popular searches
+  getPopularSearches(): string[] {
+    return [...this.popularSearches];
   }
 
   // Clear recent searches
   clearRecentSearches(): void {
     this.recentSearches = [];
+    // Save asynchronously (don't await to avoid blocking)
+    this.saveRecentSearches();
+  }
+
+  // Load recent searches from storage
+  private async loadRecentSearches(): Promise<void> {
+    try {
+      const stored = await AsyncStorage.getItem('skn_jobs_recent_searches');
+      if (stored) {
+        this.recentSearches = JSON.parse(stored);
+      }
+    } catch (error) {
+      console.error('Failed to load recent searches:', error);
+    }
+  }
+
+  // Save recent searches to storage
+  private async saveRecentSearches(): Promise<void> {
+    try {
+      await AsyncStorage.setItem('skn_jobs_recent_searches', JSON.stringify(this.recentSearches));
+    } catch (error) {
+      console.error('Failed to save recent searches:', error);
+    }
   }
 
   // Get search statistics
-  getSearchStats(): { totalServices: number; totalJobs: number; totalUsers: number; totalCategories: number } {
-    return {
-      totalServices: MOCK_SERVICES.length,
-      totalJobs: MOCK_JOBS.length,
-      totalUsers: MOCK_USERS.filter(user => user.role !== 'client').length,
-      totalCategories: MOCK_CATEGORIES.length
-    };
+  async getSearchStats(): Promise<{ totalServices: number; totalJobs: number; totalUsers: number; totalCategories: number }> {
+    try {
+      const stats = await apiService.getStats();
+      return {
+        totalServices: stats.total_services,
+        totalJobs: stats.total_jobs,
+        totalUsers: stats.total_users,
+        totalCategories: stats.total_categories
+      };
+    } catch (error) {
+      console.error('Failed to get search stats:', error);
+      return {
+        totalServices: 0,
+        totalJobs: 0,
+        totalUsers: 0,
+        totalCategories: 0
+      };
+    }
   }
 }

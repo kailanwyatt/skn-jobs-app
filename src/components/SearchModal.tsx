@@ -16,7 +16,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { SearchService, SearchResult, SearchSuggestion, SearchFilters } from '../services/searchService';
 import { Island } from '../types';
-import { MOCK_CATEGORIES } from '../constants/mockData';
+import { useApp } from '../contexts/AppContext';
+
+// Utility function to decode HTML entities
+const decodeHtmlEntities = (text: string): string => {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ');
+};
 
 const { width, height } = Dimensions.get('window');
 
@@ -35,6 +46,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   initialQuery = '',
   navigation
 }) => {
+  const { categories } = useApp();
   const [query, setQuery] = useState(initialQuery);
   const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -83,20 +95,20 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   const performSearch = async () => {
     if (!query.trim()) return;
 
+    // Don't search if query is too short
+    if (query.trim().length < 3) {
+      setResults([]);
+      return;
+    }
+
     setIsSearching(true);
     try {
-      const searchResults = searchService.search(query, filters);
+      const searchResults = await searchService.search(query, filters);
       setResults(searchResults);
       searchService.addRecentSearch(query);
       
-      // Navigate to search results screen if navigation is available
-      if (navigation && searchResults.length > 0) {
-        navigation.navigate('SearchResults', {
-          query: query,
-          initialFilters: filters
-        });
-        onClose();
-      }
+      // Don't automatically navigate - let users tap on results instead
+      // This prevents the flicker/page change experience
     } catch (error) {
       console.error('Search error:', error);
     } finally {
@@ -130,7 +142,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   };
 
   const getFilteredResults = () => {
-    if (!query.trim()) return [];
+    if (!query.trim() || !results || !Array.isArray(results)) return [];
     
     switch (activeTab) {
       case 'services':
@@ -316,22 +328,22 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           <View style={styles.extendedFilters}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View style={styles.categoryFilters}>
-                {MOCK_CATEGORIES.map(category => (
+                {categories.map(category => (
                   <TouchableOpacity
                     key={category.id}
                     style={[
                       styles.categoryFilterButton,
-                      filters.category === category.id && styles.categoryFilterButtonActive
+                      filters.category === category.id.toString() && styles.categoryFilterButtonActive
                     ]}
                     onPress={() => handleFilterChange({ 
-                      category: filters.category === category.id ? undefined : category.id 
+                      category: filters.category === category.id.toString() ? undefined : category.id.toString()
                     })}
                   >
                     <Text style={[
                       styles.categoryFilterText,
-                      filters.category === category.id && styles.categoryFilterTextActive
+                      filters.category === category.id.toString() && styles.categoryFilterTextActive
                     ]}>
-                      {category.name}
+                      {decodeHtmlEntities(category.name)}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -380,27 +392,52 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               <ActivityIndicator size="large" color="#FF6B35" />
               <Text style={styles.loadingText}>Searching...</Text>
             </View>
+          ) : query.trim() && query.trim().length < 3 ? (
+            <View style={styles.emptyContainer}>
+              <Ionicons name="search-outline" size={48} color="#ccc" />
+              <Text style={styles.emptyText}>Type at least 3 characters</Text>
+              <Text style={styles.emptySubtext}>Keep typing to search for services, jobs, and providers</Text>
+            </View>
           ) : query.trim() ? (
-            <FlatList
-              data={getFilteredResults()}
-              renderItem={renderResult}
-              keyExtractor={(item) => item.id}
-              showsVerticalScrollIndicator={false}
-              ListEmptyComponent={
-                <View style={styles.emptyContainer}>
-                  <Ionicons name="search-outline" size={48} color="#ccc" />
-                  <Text style={styles.emptyText}>No results found</Text>
-                  <Text style={styles.emptySubtext}>Try adjusting your search terms or filters</Text>
-                </View>
-              }
-            />
+            <>
+              <FlatList
+                data={getFilteredResults().filter(item => item && item.id)}
+                renderItem={renderResult}
+                keyExtractor={(item) => item?.id?.toString() || 'unknown'}
+                showsVerticalScrollIndicator={false}
+                ListEmptyComponent={
+                  <View style={styles.emptyContainer}>
+                    <Ionicons name="search-outline" size={48} color="#ccc" />
+                    <Text style={styles.emptyText}>No results found</Text>
+                    <Text style={styles.emptySubtext}>Try adjusting your search terms or filters</Text>
+                  </View>
+                }
+              />
+              {getFilteredResults().length > 0 && (
+                <TouchableOpacity
+                  style={styles.viewAllButton}
+                  onPress={() => {
+                    if (navigation) {
+                      navigation.navigate('SearchResults', {
+                        query: query,
+                        initialFilters: filters
+                      });
+                      onClose();
+                    }
+                  }}
+                >
+                  <Text style={styles.viewAllButtonText}>View All Results</Text>
+                  <Ionicons name="arrow-forward" size={16} color="#FF6B35" />
+                </TouchableOpacity>
+              )}
+            </>
           ) : (
             <View style={styles.suggestionsContainer}>
               <Text style={styles.suggestionsTitle}>Suggestions</Text>
               <FlatList
-                data={suggestions}
+                data={suggestions.filter(item => item && item.id)}
                 renderItem={renderSuggestion}
-                keyExtractor={(item) => item.id}
+                keyExtractor={(item) => item?.id?.toString() || 'unknown'}
                 showsVerticalScrollIndicator={false}
                 ListEmptyComponent={
                   <View style={styles.emptyContainer}>
@@ -695,5 +732,24 @@ const styles = StyleSheet.create({
     color: '#999',
     marginTop: 8,
     textAlign: 'center',
+  },
+  viewAllButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    marginHorizontal: 16,
+    marginTop: 16,
+    backgroundColor: '#f8f9fa',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e9ecef',
+  },
+  viewAllButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FF6B35',
+    marginRight: 8,
   },
 });

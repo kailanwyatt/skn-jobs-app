@@ -8,32 +8,49 @@ import {
   Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { MOCK_USERS } from '../constants/mockData';
+import { useApp } from '../contexts/AppContext';
+
+// Utility function to decode HTML entities
+const decodeHtmlEntities = (text: string): string => {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ');
+};
 
 interface MessagesScreenProps {
   navigation: any;
 }
 
 export const MessagesScreen: React.FC<MessagesScreenProps> = ({ navigation }) => {
-  // Mock conversations
+  const { users } = useApp();
+  
+  const handleBack = () => {
+    navigation.goBack();
+  };
+  
+  // Mock conversations using live user data
   const conversations = [
     {
       id: '1',
-      user: MOCK_USERS[0],
+      user: users[0] || { id: 1, display_name: 'John Doe', avatar_url: 'https://via.placeholder.com/50' },
       lastMessage: 'Hi, I\'m interested in your cleaning service',
       timestamp: '2 min ago',
       unread: true,
     },
     {
       id: '2',
-      user: MOCK_USERS[1],
+      user: users[1] || { id: 2, display_name: 'Jane Smith', avatar_url: 'https://via.placeholder.com/50' },
       lastMessage: 'When can you start the electrical work?',
       timestamp: '1 hour ago',
       unread: false,
     },
     {
       id: '3',
-      user: MOCK_USERS[2],
+      user: users[2] || { id: 3, display_name: 'Mike Johnson', avatar_url: 'https://via.placeholder.com/50' },
       lastMessage: 'Thank you for the great service!',
       timestamp: '2 hours ago',
       unread: false,
@@ -45,10 +62,10 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({ navigation }) =>
       style={styles.conversationCard}
       onPress={() => navigation.navigate('Chat', { userId: item.user.id })}
     >
-      <Image source={{ uri: item.user.profilePhoto }} style={styles.avatar} />
+      <Image source={{ uri: item.user.avatar_url || 'https://via.placeholder.com/50' }} style={styles.avatar} />
       <View style={styles.conversationContent}>
         <View style={styles.conversationHeader}>
-          <Text style={styles.userName}>{item.user.name}</Text>
+          <Text style={styles.userName}>{decodeHtmlEntities(item.user.display_name || item.user.first_name || 'Unknown User')}</Text>
           <Text style={styles.timestamp}>{item.timestamp}</Text>
         </View>
         <View style={styles.messageRow}>
@@ -62,6 +79,9 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({ navigation }) =>
   return (
     <View style={styles.container}>
       <View style={styles.header}>
+        <TouchableOpacity onPress={handleBack} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color="#333" />
+        </TouchableOpacity>
         <Text style={styles.title}>Messages</Text>
         <TouchableOpacity style={styles.searchButton}>
           <Ionicons name="search" size={24} color="#333" />
@@ -93,14 +113,17 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingTop: 50,
     paddingBottom: 20,
     paddingHorizontal: 20,
     backgroundColor: '#fff',
     borderBottomWidth: 1,
     borderBottomColor: '#e0e0e0',
+  },
+  backButton: {
+    padding: 8,
   },
   title: {
     fontSize: 24,

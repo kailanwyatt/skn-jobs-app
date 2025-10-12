@@ -9,7 +9,6 @@ import {
   Dimensions,
 } from 'react-native';
 import { useApp } from '../contexts/AppContext';
-import { MOCK_SERVICES, MOCK_USERS } from '../constants/mockData';
 
 const { width } = Dimensions.get('window');
 
@@ -23,9 +22,9 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
   route 
 }) => {
   const { serviceId } = route.params;
-  const { userPreference } = useApp();
+  const { userPreference, services, users } = useApp();
 
-  const service = MOCK_SERVICES.find(s => s.id === serviceId);
+  const service = services.find(s => s.id.toString() === serviceId.toString());
   
   if (!service) {
     return (

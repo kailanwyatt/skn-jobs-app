@@ -12,7 +12,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
-import { MOCK_CATEGORIES, MOCK_SERVICES, MOCK_JOBS, MOCK_USERS } from '../constants/mockData';
 import { UserPreference } from '../types';
 import { IslandToggle } from '../components/IslandToggle';
 
@@ -26,14 +25,14 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
   route 
 }) => {
   const { categoryId } = route.params;
-  const { selectedIsland } = useApp();
+  const { selectedIsland, categories, services, jobs, users } = useApp();
   const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
   const [userPreference, setUserPreference] = useState<UserPreference>('looking');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
-  const category = MOCK_CATEGORIES.find(cat => cat.id === categoryId);
+  const category = categories.find(cat => cat.id.toString() === categoryId.toString());
   
   if (!category) {
     return (
@@ -44,31 +43,34 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
   }
 
   // Filter services/jobs by category and island
-  const filteredServices = MOCK_SERVICES.filter(service => {
-    const matchesCategory = service.category === categoryId;
+  const filteredServices = services.filter(service => {
+    const matchesCategory = service.categories?.some(cat => cat.id.toString() === categoryId.toString());
     const matchesIsland = selectedIsland === 'both' || 
-      service.location === selectedIsland || 
-      service.location === 'both';
+      service.locations?.some(loc => (loc as any) === selectedIsland) || 
+      (service as any).location === selectedIsland;
     const matchesSubcategory = !selectedSubcategory || 
-      service.subcategory === selectedSubcategory;
+      (service as any).subcategory === selectedSubcategory;
     
     return matchesCategory && matchesIsland && matchesSubcategory;
   });
 
-  const filteredJobs = MOCK_JOBS.filter(job => {
-    const matchesCategory = job.category === categoryId;
+  const filteredJobs = jobs.filter(job => {
+    const matchesCategory = job.categories?.some(cat => cat.id.toString() === categoryId.toString());
     const matchesIsland = selectedIsland === 'both' || 
-      job.location === selectedIsland || 
-      job.location === 'both';
+      job.locations?.some(loc => (loc as any) === selectedIsland) || 
+      (job as any).location === selectedIsland;
     const matchesSubcategory = !selectedSubcategory || 
-      job.subcategory === selectedSubcategory;
+      (job as any).subcategory === selectedSubcategory;
     
     return matchesCategory && matchesIsland && matchesSubcategory;
   });
 
   // Get featured vendors for this category
-  const featuredVendors = MOCK_USERS.filter(user => 
-    user.role === 'provider' || user.role === 'both'
+  const featuredVendors = users.filter(user => 
+    services.some(service => 
+      service.provider.id.toString() === user.id.toString() &&
+      service.categories?.some(cat => cat.id.toString() === categoryId.toString())
+    )
   ).slice(0, 3);
 
   const items = userPreference === 'looking' ? filteredJobs : filteredServices;
@@ -225,7 +227,7 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
               All
             </Text>
           </TouchableOpacity>
-          {category.subcategories?.slice(0, 6).map((subcategory) => (
+          {(category as any).subcategories?.slice(0, 6).map((subcategory: any) => (
             <TouchableOpacity
               key={subcategory}
               style={[
@@ -264,19 +266,19 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
                 style={styles.vendorCard}
                 onPress={() => navigation.navigate('VendorProfile', { 
                   vendorId: vendor.id,
-                  vendorName: vendor.name 
+                  vendorName: vendor.display_name 
                 })}
               >
-                <Image source={{ uri: vendor.profilePhoto }} style={styles.vendorImage} />
+                <Image source={{ uri: vendor.avatar_url }} style={styles.vendorImage} />
                 <View style={styles.bookmarkIcon}>
                   <Ionicons name="bookmark" size={16} color="#FF6B35" />
                 </View>
-                <Text style={styles.vendorName}>{vendor.name}</Text>
+                <Text style={styles.vendorName}>{vendor.display_name}</Text>
                 <Text style={styles.vendorProfession}>Service Provider</Text>
                 <Text style={styles.vendorRate}>${Math.floor(Math.random() * 50) + 20}/hr</Text>
                 <View style={styles.vendorBookings}>
                   <Ionicons name="people" size={12} color="#666" />
-                  <Text style={styles.bookingsText}>{vendor.totalJobs}</Text>
+                  <Text style={styles.bookingsText}>{vendor.total_jobs || 0}</Text>
                 </View>
               </TouchableOpacity>
             ))}
@@ -329,7 +331,7 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
               </View>
               <View style={styles.itemFooter}>
                 <Text style={styles.itemDate}>
-                  {new Date(item.createdAt).toLocaleDateString()}
+                  {new Date((item as any).created_at).toLocaleDateString()}
                 </Text>
                 {userPreference === 'looking' && (
                   <View style={styles.applicationsBadge}>

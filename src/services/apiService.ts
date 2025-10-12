@@ -30,7 +30,7 @@ class ApiService {
   }
 
   // Generic API request method
-  private async request<T>(
+  public async request<T>(
     endpoint: string,
     options: RequestInit = {}
   ): Promise<T> {
@@ -44,6 +44,13 @@ class ApiService {
       },
     };
 
+    console.log('API Request:', {
+      url,
+      method: options.method || 'GET',
+      hasToken: !!this.token,
+      tokenPreview: this.token ? this.token.substring(0, 20) + '...' : 'none'
+    });
+    
     try {
       const response = await fetch(url, config);
       
@@ -81,6 +88,7 @@ class ApiService {
     password: string;
     phone: string;
     location: string;
+    phone_verified?: boolean;
   }): Promise<{ token: string; user: User }> {
     const response = await this.request<any>('/auth/register', {
       method: 'POST',
@@ -89,7 +97,10 @@ class ApiService {
         email: userData.email,
         password: userData.password,
         first_name: userData.name,
-        last_name: ''
+        last_name: '',
+        phone: userData.phone,
+        location: userData.location,
+        phone_verified: userData.phone_verified || false
       }),
     });
     
@@ -186,21 +197,80 @@ class ApiService {
 
   async createService(serviceData: {
     title: string;
-    content: string;
+    description: string;
     price: number;
-    price_type: string;
+    category?: string;
     location: string;
-    category: string;
+    price_type?: string;
     images?: string[];
-  }): Promise<Service> {
+  }): Promise<{ success: boolean; service: Service; message: string }> {
     const response = await this.request<any>('/services', {
       method: 'POST',
-      body: JSON.stringify(serviceData),
+      body: JSON.stringify({
+        title: serviceData.title,
+        content: serviceData.description,
+        price: serviceData.price,
+        price_type: serviceData.price_type || 'fixed',
+        location: serviceData.location,
+        category: serviceData.category,
+        images: serviceData.images || []
+      }),
     });
+    
     if (response.success) {
-      return response.data;
+      return {
+        success: true,
+        service: response.data,
+        message: response.message || 'Service created successfully'
+      };
     }
-    throw new Error('Service creation failed');
+    throw new Error(response.message || 'Failed to create service');
+  }
+
+  async updateService(serviceId: string, serviceData: {
+    title?: string;
+    description?: string;
+    price?: number;
+    category?: string;
+    location?: string;
+    price_type?: string;
+    images?: string[];
+  }): Promise<{ success: boolean; service: Service; message: string }> {
+    const response = await this.request<any>(`/services/${serviceId}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        title: serviceData.title,
+        content: serviceData.description,
+        price: serviceData.price,
+        price_type: serviceData.price_type,
+        location: serviceData.location,
+        category: serviceData.category,
+        images: serviceData.images || []
+      }),
+    });
+    
+    if (response.success) {
+      return {
+        success: true,
+        service: response.data,
+        message: response.message || 'Service updated successfully'
+      };
+    }
+    throw new Error(response.message || 'Failed to update service');
+  }
+
+  async deleteService(serviceId: string): Promise<{ success: boolean; message: string }> {
+    const response = await this.request<any>(`/services/${serviceId}`, {
+      method: 'DELETE',
+    });
+    
+    if (response.success) {
+      return {
+        success: true,
+        message: response.message || 'Service deleted successfully'
+      };
+    }
+    throw new Error(response.message || 'Failed to delete service');
   }
 
   // Job endpoints
@@ -241,22 +311,88 @@ class ApiService {
 
   async createJob(jobData: {
     title: string;
-    content: string;
+    description: string;
     budget: number;
-    budget_type: string;
+    category?: string;
     location: string;
-    category: string;
+    budget_type?: string;
     deadline?: string;
     urgency?: string;
-  }): Promise<Job> {
+    images?: string[];
+  }): Promise<{ success: boolean; job: Job; message: string }> {
     const response = await this.request<any>('/jobs', {
       method: 'POST',
-      body: JSON.stringify(jobData),
+      body: JSON.stringify({
+        title: jobData.title,
+        content: jobData.description,
+        budget: jobData.budget,
+        budget_type: jobData.budget_type || 'fixed',
+        location: jobData.location,
+        category: jobData.category,
+        deadline: jobData.deadline,
+        urgency: jobData.urgency || 'normal',
+        images: jobData.images || []
+      }),
     });
+    
     if (response.success) {
-      return response.data;
+      return {
+        success: true,
+        job: response.data,
+        message: response.message || 'Job created successfully'
+      };
     }
-    throw new Error('Job creation failed');
+    throw new Error(response.message || 'Failed to create job');
+  }
+
+  async updateJob(jobId: string, jobData: {
+    title?: string;
+    description?: string;
+    budget?: number;
+    category?: string;
+    location?: string;
+    budget_type?: string;
+    deadline?: string;
+    urgency?: string;
+    images?: string[];
+  }): Promise<{ success: boolean; job: Job; message: string }> {
+    const response = await this.request<any>(`/jobs/${jobId}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        title: jobData.title,
+        content: jobData.description,
+        budget: jobData.budget,
+        budget_type: jobData.budget_type,
+        location: jobData.location,
+        category: jobData.category,
+        deadline: jobData.deadline,
+        urgency: jobData.urgency,
+        images: jobData.images || []
+      }),
+    });
+    
+    if (response.success) {
+      return {
+        success: true,
+        job: response.data,
+        message: response.message || 'Job updated successfully'
+      };
+    }
+    throw new Error(response.message || 'Failed to update job');
+  }
+
+  async deleteJob(jobId: string): Promise<{ success: boolean; message: string }> {
+    const response = await this.request<any>(`/jobs/${jobId}`, {
+      method: 'DELETE',
+    });
+    
+    if (response.success) {
+      return {
+        success: true,
+        message: response.message || 'Job deleted successfully'
+      };
+    }
+    throw new Error(response.message || 'Failed to delete job');
   }
 
   // Category endpoints
@@ -300,8 +436,16 @@ class ApiService {
     if (params?.location) queryParams.append('location', params.location);
     if (params?.category) queryParams.append('category', params.category);
 
+    console.log('API Service: Making search request to:', `/search?${queryParams.toString()}`);
     const response = await this.request<any>(`/search?${queryParams.toString()}`);
-    return response.success ? response.data : { services: [], jobs: [], workers: [] };
+    console.log('API Service: Search response:', response);
+    
+    if (response.success && response.data) {
+      return response.data;
+    } else {
+      console.warn('API Service: Search failed or returned invalid data:', response);
+      return { services: [], jobs: [], workers: [] };
+    }
   }
 
   // Chat endpoints

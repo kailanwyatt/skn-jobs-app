@@ -10,7 +10,18 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { MOCK_USERS } from '../constants/mockData';
+import { useApp } from '../contexts/AppContext';
+
+// Utility function to decode HTML entities
+const decodeHtmlEntities = (text: string): string => {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ');
+};
 
 interface ChatScreenProps {
   navigation: any;
@@ -19,9 +30,10 @@ interface ChatScreenProps {
 
 export const ChatScreen: React.FC<ChatScreenProps> = ({ navigation, route }) => {
   const { userId } = route.params;
+  const { users } = useApp();
   const [message, setMessage] = useState('');
   
-  const user = MOCK_USERS.find(u => u.id === userId);
+  const user = users.find(u => u.id === userId);
   
   if (!user) {
     return (
@@ -55,7 +67,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({ navigation, route }) => 
           <Ionicons name="arrow-back" size={24} color="#333" />
         </TouchableOpacity>
         <View style={styles.headerInfo}>
-          <Text style={styles.headerName}>{user.name}</Text>
+          <Text style={styles.headerName}>{decodeHtmlEntities(user.display_name || user.first_name || 'Unknown User')}</Text>
           <Text style={styles.headerStatus}>Online</Text>
         </View>
         <TouchableOpacity>

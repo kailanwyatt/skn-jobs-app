@@ -8,26 +8,36 @@ import {
   Image,
   ScrollView,
   TextInput,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
-import { MOCK_USERS } from '../constants/mockData';
 import { IslandToggle } from '../components/IslandToggle';
 import { SearchSection } from '../components/SearchSection';
 import { Header } from '../components/Header';
+
+// Utility function to decode HTML entities
+const decodeHtmlEntities = (text: string): string => {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ');
+};
 
 interface WorkersScreenProps {
   navigation: any;
 }
 
 export const WorkersScreen: React.FC<WorkersScreenProps> = ({ navigation }) => {
-  const { selectedIsland } = useApp();
+  const { selectedIsland, users, loading } = useApp();
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
-  const filteredWorkers = MOCK_USERS.filter(user => {
-    if (user.role === 'client') return false; // Only show providers
+  const filteredWorkers = users.filter(user => {
     const matchesIsland = selectedIsland === 'both' || 
       user.location === selectedIsland || 
       user.location === 'both';
@@ -45,13 +55,18 @@ export const WorkersScreen: React.FC<WorkersScreenProps> = ({ navigation }) => {
       style={styles.workerCard}
       onPress={() => navigation.navigate('VendorProfile', { 
         vendorId: item.id,
-        vendorName: item.name 
+        vendorName: item.display_name
       })}
     >
-      <Image source={{ uri: item.profilePhoto }} style={styles.workerImage} />
+      <Image 
+        source={{ uri: item.avatar_url || 'https://via.placeholder.com/60' }} 
+        style={styles.workerImage} 
+      />
       <View style={styles.workerContent}>
-        <Text style={styles.workerName}>{item.name}</Text>
-        <Text style={styles.workerBio} numberOfLines={2}>{item.bio || 'No bio available'}</Text>
+        <Text style={styles.workerName}>{decodeHtmlEntities(item.display_name)}</Text>
+        <Text style={styles.workerBio} numberOfLines={2}>
+          {decodeHtmlEntities(item.bio || 'No bio available')}
+        </Text>
         <View style={styles.workerMeta}>
           <View style={styles.workerLocation}>
             <Ionicons name="location-outline" size={14} color="#666" />
@@ -63,7 +78,7 @@ export const WorkersScreen: React.FC<WorkersScreenProps> = ({ navigation }) => {
         </View>
         <View style={styles.workerFooter}>
           <Text style={styles.joinedDate}>
-            Joined {new Date(item.joinedDate).toLocaleDateString()}
+            Joined {new Date(item.registered_date).toLocaleDateString()}
           </Text>
           <TouchableOpacity style={styles.contactButton}>
             <Text style={styles.contactButtonText}>Contact</Text>
@@ -160,39 +175,57 @@ export const WorkersScreen: React.FC<WorkersScreenProps> = ({ navigation }) => {
             <Text style={styles.viewAllText}>View all</Text>
           </TouchableOpacity>
         </View>
-        {paginatedWorkers.map((worker) => (
-          <TouchableOpacity
-            key={worker.id}
-            style={styles.workerCard}
-            onPress={() => navigation.navigate('VendorProfile', { 
-              vendorId: worker.id,
-              vendorName: worker.name 
-            })}
-          >
-            <Image source={{ uri: worker.profilePhoto }} style={styles.workerImage} />
-            <View style={styles.workerContent}>
-              <Text style={styles.workerName}>{worker.name}</Text>
-              <Text style={styles.workerBio} numberOfLines={2}>{worker.bio}</Text>
-              <View style={styles.workerMeta}>
-                <View style={styles.workerLocation}>
-                  <Ionicons name="location-outline" size={14} color="#666" />
-                  <Text style={styles.locationText}>
-                    {worker.location === 'both' ? 'Both Islands' : 
-                     worker.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
+        
+        {loading.users ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#2E7D32" />
+            <Text style={styles.loadingText}>Loading service providers...</Text>
+          </View>
+        ) : paginatedWorkers.length > 0 ? (
+          paginatedWorkers.map((worker) => (
+            <TouchableOpacity
+              key={worker.id}
+              style={styles.workerCard}
+              onPress={() => navigation.navigate('VendorProfile', { 
+                vendorId: worker.id,
+                vendorName: worker.display_name
+              })}
+            >
+              <Image 
+                source={{ uri: worker.avatar_url || 'https://via.placeholder.com/60' }} 
+                style={styles.workerImage} 
+              />
+              <View style={styles.workerContent}>
+                <Text style={styles.workerName}>{decodeHtmlEntities(worker.display_name)}</Text>
+                <Text style={styles.workerBio} numberOfLines={2}>
+                  {decodeHtmlEntities(worker.bio || 'No bio available')}
+                </Text>
+                <View style={styles.workerMeta}>
+                  <View style={styles.workerLocation}>
+                    <Ionicons name="location-outline" size={14} color="#666" />
+                    <Text style={styles.locationText}>
+                      {worker.location === 'both' ? 'Both Islands' : 
+                       worker.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.workerFooter}>
+                  <Text style={styles.joinedDate}>
+                    Joined {new Date(worker.registered_date).toLocaleDateString()}
                   </Text>
+                  <TouchableOpacity style={styles.contactButton}>
+                    <Text style={styles.contactButtonText}>Contact</Text>
+                  </TouchableOpacity>
                 </View>
               </View>
-              <View style={styles.workerFooter}>
-                <Text style={styles.joinedDate}>
-                  Joined {new Date(worker.joinedDate).toLocaleDateString()}
-                </Text>
-                <TouchableOpacity style={styles.contactButton}>
-                  <Text style={styles.contactButtonText}>Contact</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </TouchableOpacity>
-        ))}
+            </TouchableOpacity>
+          ))
+        ) : (
+          <View style={styles.noResultsContainer}>
+            <Ionicons name="people-outline" size={50} color="#ccc" />
+            <Text style={styles.noResultsText}>No service providers found for selected location.</Text>
+          </View>
+        )}
       </View>
 
       {/* Pagination */}
@@ -387,5 +420,24 @@ const styles = StyleSheet.create({
   },
   bottomSpacing: {
     height: 100,
+  },
+  loadingContainer: {
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: '#666',
+  },
+  noResultsContainer: {
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  noResultsText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: '#666',
+    textAlign: 'center',
   },
 });

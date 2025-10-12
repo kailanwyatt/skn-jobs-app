@@ -35,6 +35,36 @@ interface AppContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (userData: any) => Promise<void>;
   logout: () => Promise<void>;
+  createJob: (jobData: {
+    title: string;
+    description: string;
+    budget: number;
+    category?: string;
+    location: string;
+    budget_type?: string;
+    deadline?: string;
+    urgency?: string;
+    images?: string[];
+  }) => Promise<{ success: boolean; job: Job; message: string }>;
+  createService: (serviceData: {
+    title: string;
+    description: string;
+    price: number;
+    category?: string;
+    location: string;
+    price_type?: string;
+    images?: string[];
+  }) => Promise<{ success: boolean; service: Service; message: string }>;
+  updateUserProfile: (profileData: {
+    display_name?: string;
+    email?: string;
+    phone?: string;
+    bio?: string;
+  }) => Promise<void>;
+  updateJob: (jobId: string, jobData: any) => Promise<{ success: boolean; job: Job; message: string }>;
+  deleteJob: (jobId: string) => Promise<{ success: boolean; message: string }>;
+  updateService: (serviceId: string, serviceData: any) => Promise<{ success: boolean; service: Service; message: string }>;
+  deleteService: (serviceId: string) => Promise<{ success: boolean; message: string }>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -172,6 +202,116 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     }
   };
 
+  const createJob = async (jobData: {
+    title: string;
+    description: string;
+    budget: number;
+    category?: string;
+    location: string;
+    budget_type?: string;
+    deadline?: string;
+    urgency?: string;
+    images?: string[];
+  }) => {
+    try {
+      console.log('AppContext createJob - isAuthenticated:', isAuthenticated);
+      console.log('AppContext createJob - user:', user);
+      console.log('AppContext createJob - jobData:', jobData);
+      
+      const result = await apiService.createJob(jobData);
+      // Refresh jobs list to include the new job
+      await refreshJobs();
+      return result;
+    } catch (error) {
+      console.error('Job creation failed:', error);
+      throw error;
+    }
+  };
+
+  const createService = async (serviceData: {
+    title: string;
+    description: string;
+    price: number;
+    category?: string;
+    location: string;
+    price_type?: string;
+    images?: string[];
+  }) => {
+    try {
+      const result = await apiService.createService(serviceData);
+      // Refresh services list to include the new service
+      await refreshServices();
+      return result;
+    } catch (error) {
+      console.error('Service creation failed:', error);
+      throw error;
+    }
+  };
+
+  const updateUserProfile = async (profileData: {
+    display_name?: string;
+    email?: string;
+    phone?: string;
+    bio?: string;
+  }) => {
+    try {
+      await apiService.updateUserProfile(profileData);
+      // Update the user state with the new data
+      setUser(prev => prev ? { ...prev, ...profileData } : null);
+    } catch (error) {
+      console.error('Profile update failed:', error);
+      throw error;
+    }
+  };
+
+  const updateJob = async (jobId: string, jobData: any) => {
+    try {
+      const result = await apiService.updateJob(jobId, jobData);
+      // Refresh jobs list to reflect the update
+      await refreshJobs();
+      return result;
+    } catch (error) {
+      console.error('Job update failed:', error);
+      throw error;
+    }
+  };
+
+  const deleteJob = async (jobId: string) => {
+    try {
+      const result = await apiService.deleteJob(jobId);
+      // Refresh jobs list to reflect the deletion
+      await refreshJobs();
+      return result;
+    } catch (error) {
+      console.error('Job deletion failed:', error);
+      throw error;
+    }
+  };
+
+  const updateService = async (serviceId: string, serviceData: any) => {
+    try {
+      const result = await apiService.updateService(serviceId, serviceData);
+      // Refresh services list to reflect the update
+      await refreshServices();
+      return result;
+    } catch (error) {
+      console.error('Service update failed:', error);
+      throw error;
+    }
+  };
+
+  const deleteService = async (serviceId: string) => {
+    try {
+      const result = await apiService.deleteService(serviceId);
+      // Refresh services list to reflect the deletion
+      await refreshServices();
+      return result;
+    } catch (error) {
+      console.error('Service deletion failed:', error);
+      throw error;
+    }
+  };
+
   // Load preferences from storage on app start
   useEffect(() => {
     const loadPreferences = async () => {
@@ -246,6 +386,13 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     login,
     register,
     logout,
+    createJob,
+    createService,
+    updateUserProfile,
+    updateJob,
+    deleteJob,
+    updateService,
+    deleteService,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

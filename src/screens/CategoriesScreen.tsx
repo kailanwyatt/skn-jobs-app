@@ -7,19 +7,30 @@ import {
   ScrollView,
   Image,
   TextInput,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
-import { MOCK_CATEGORIES } from '../constants/mockData';
 import { IslandToggle } from '../components/IslandToggle';
 import { SearchSection } from '../components/SearchSection';
+
+// Utility function to decode HTML entities
+const decodeHtmlEntities = (text: string): string => {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ');
+};
 
 interface CategoriesScreenProps {
   navigation: any;
 }
 
 export const CategoriesScreen: React.FC<CategoriesScreenProps> = ({ navigation }) => {
-  const { selectedIsland } = useApp();
+  const { selectedIsland, categories, loading } = useApp();
 
   const renderCategory = (category: any) => (
     <TouchableOpacity
@@ -31,11 +42,11 @@ export const CategoriesScreen: React.FC<CategoriesScreenProps> = ({ navigation }
       })}
     >
       <View style={styles.categoryIcon}>
-        <Ionicons name={category.icon as any} size={32} color="#FF6B35" />
+        <Ionicons name="briefcase-outline" size={32} color="#FF6B35" />
       </View>
-      <Text style={styles.categoryName}>{category.name}</Text>
+      <Text style={styles.categoryName}>{decodeHtmlEntities(category.name)}</Text>
       <Text style={styles.categorySubtext}>
-        {category.subcategories?.length || 0} services
+        {category.count || 0} services
       </Text>
     </TouchableOpacity>
   );
@@ -89,7 +100,14 @@ export const CategoriesScreen: React.FC<CategoriesScreenProps> = ({ navigation }
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Service Categories</Text>
           <View style={styles.categoriesGrid}>
-            {MOCK_CATEGORIES.map(renderCategory)}
+        {loading.categories ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#2E7D32" />
+            <Text style={styles.loadingText}>Loading categories...</Text>
+          </View>
+        ) : (
+          categories.map(renderCategory)
+        )}
           </View>
         </View>
 
@@ -204,5 +222,14 @@ const styles = StyleSheet.create({
   },
   bottomSpacing: {
     height: 100,
+  },
+  loadingContainer: {
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: '#666',
   },
 });

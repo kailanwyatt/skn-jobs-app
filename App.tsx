@@ -13,6 +13,7 @@ import { ENV } from './src/utils/env';
 
 // Screens
 import { AuthScreen } from './src/screens/AuthScreen';
+import { OTPVerificationScreen } from './src/screens/OTPVerificationScreen';
 import { LandingPage } from './src/screens/LandingPage';
 import { CategoriesScreen } from './src/screens/CategoriesScreen';
 import { CategoryDetailsScreen } from './src/screens/CategoryDetailsScreen';
@@ -20,6 +21,10 @@ import { ServiceDetailsScreen } from './src/screens/ServiceDetailsScreen';
 import { JobDetailsScreen } from './src/screens/JobDetailsScreen';
 import { VendorProfileScreen } from './src/screens/VendorProfileScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
+import { EditProfileScreen } from './src/screens/EditProfileScreen';
+import { SettingsScreen } from './src/screens/SettingsScreen';
+import { MyJobsScreen } from './src/screens/MyJobsScreen';
+import { MyServicesScreen } from './src/screens/MyServicesScreen';
 import { PostJobScreen } from './src/screens/PostJobScreen';
 import { CreateServiceScreen } from './src/screens/CreateServiceScreen';
 import { JobsScreen } from './src/screens/JobsScreen';
@@ -241,6 +246,34 @@ const AppNavigator = () => {
         }}
       />
       <Stack.Screen
+        name="EditProfile"
+        component={EditProfileScreen}
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="MyJobs"
+        component={MyJobsScreen}
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="MyServices"
+        component={MyServicesScreen}
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
         name="Messages"
         component={MessagesScreen}
         options={{
@@ -257,6 +290,13 @@ const AppNavigator = () => {
       <Stack.Screen
         name="Auth"
         component={AuthScreen}
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="OTPVerification"
+        component={OTPVerificationScreen as any}
         options={{
           headerShown: false,
         }}

@@ -8,7 +8,7 @@ import {
   Image,
   FlatList,
 } from 'react-native';
-import { MOCK_USERS, MOCK_SERVICES } from '../constants/mockData';
+import { useApp } from '../contexts/AppContext';
 
 interface VendorProfileScreenProps {
   navigation: any;
@@ -20,9 +20,10 @@ export const VendorProfileScreen: React.FC<VendorProfileScreenProps> = ({
   route 
 }) => {
   const { vendorId } = route.params;
+  const { users, services } = useApp();
 
-  const vendor = MOCK_USERS.find(u => u.id === vendorId);
-  const vendorServices = MOCK_SERVICES.filter(s => s.provider.id === vendorId);
+  const vendor = users.find(u => u.id.toString() === vendorId.toString());
+  const vendorServices = services.filter(s => s.provider.id.toString() === vendorId.toString());
   
   if (!vendor) {
     return (
@@ -128,7 +129,7 @@ export const VendorProfileScreen: React.FC<VendorProfileScreenProps> = ({
           <View style={styles.infoItem}>
             <Text style={styles.infoLabel}>Role</Text>
             <Text style={styles.infoValue}>
-              {vendor.role.charAt(0).toUpperCase() + vendor.role.slice(1)}
+              {(vendor.role || 'subscriber').charAt(0).toUpperCase() + (vendor.role || 'subscriber').slice(1)}
             </Text>
           </View>
         </View>
