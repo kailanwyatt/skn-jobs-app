@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 interface ApplyJobScreenProps {
   navigation: any;
@@ -25,12 +26,36 @@ interface ApplyJobScreenProps {
 
 export const ApplyJobScreen: React.FC<ApplyJobScreenProps> = ({ navigation, route }) => {
   const { jobId } = route.params;
-  const { jobs, user, applyForJob, banUser, banUserFromJob } = useApp();
+  const { jobs, user, isAuthenticated, applyForJob, banUser, banUserFromJob, checkUserApplication } = useApp();
   const [coverMessage, setCoverMessage] = useState('');
   const [proposedPrice, setProposedPrice] = useState('');
   const [loading, setLoading] = useState(false);
+  const [hasApplied, setHasApplied] = useState(false);
+  const [applicationStatus, setApplicationStatus] = useState<string | null>(null);
+  const [checkingApplication, setCheckingApplication] = useState(true);
 
   const job = jobs.find(j => j.id.toString() === jobId.toString());
+
+  useEffect(() => {
+    const checkApplication = async () => {
+      if (isAuthenticated && jobId) {
+        try {
+          setCheckingApplication(true);
+          const result = await checkUserApplication(jobId);
+          setHasApplied(result.has_applied);
+          setApplicationStatus(result.application?.status || null);
+        } catch (error) {
+          console.error('Error checking application:', error);
+        } finally {
+          setCheckingApplication(false);
+        }
+      } else {
+        setCheckingApplication(false);
+      }
+    };
+
+    checkApplication();
+  }, [isAuthenticated, jobId, checkUserApplication]);
 
   if (!job) {
     return (
@@ -47,7 +72,34 @@ export const ApplyJobScreen: React.FC<ApplyJobScreenProps> = ({ navigation, rout
     }
 
     if (coverMessage.trim().length < 5) {
-      Alert.alert('Error', 'Cover message must be at least 20 characters long');
+      Alert.alert('Error', 'Cover message must be at least 5 characters long');
+      return;
+    }
+
+    // Check if user is authenticated
+    if (!isAuthenticated) {
+      Alert.alert(
+        'Authentication Required',
+        'Please sign in to submit your application. Your application will be automatically submitted after authentication.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { 
+            text: 'Sign In', 
+            onPress: () => {
+              // Save application data to draft
+              const applicationData = {
+                jobId,
+                coverMessage: coverMessage.trim(),
+                proposedPrice: proposedPrice ? parseFloat(proposedPrice) : undefined,
+                timestamp: Date.now()
+              };
+              // Store in AsyncStorage for later retrieval
+              AsyncStorage.setItem('pendingApplication', JSON.stringify(applicationData));
+              navigation.navigate('Auth');
+            }
+          }
+        ]
+      );
       return;
     }
 
@@ -126,7 +178,7 @@ export const ApplyJobScreen: React.FC<ApplyJobScreenProps> = ({ navigation, rout
   };
 
   const formatBudget = (budget: number) => {
-    return `$${budget.toFixed(0)}`;
+    return `$${budget.toFixed ? budget.toFixed(0) : budget}`;
   };
 
   const formatLocation = (location: string) => {
@@ -173,74 +225,115 @@ export const ApplyJobScreen: React.FC<ApplyJobScreenProps> = ({ navigation, rout
           </View>
         </View>
 
-        {/* Application Form */}
-        <View style={styles.form}>
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Cover Message *</Text>
-            <Text style={styles.labelHint}>
-              Tell the client why you're the right person for this job. Include your relevant experience and availability.
-            </Text>
-            <TextInput
-              style={styles.textArea}
-              placeholder="I'm interested in this job because..."
-              value={coverMessage}
-              onChangeText={setCoverMessage}
-              multiline
-              numberOfLines={6}
-              textAlignVertical="top"
-            />
-            <Text style={styles.characterCount}>
-              {coverMessage.length}/500 characters
-            </Text>
+        {/* Application Status or Form */}
+        {checkingApplication ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#2E7D32" />
+            <Text style={styles.loadingText}>Checking application status...</Text>
           </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Proposed Price (Optional)</Text>
-            <Text style={styles.labelHint}>
-              If you'd like to propose a different price than the budget, enter it here.
-            </Text>
-            <View style={styles.priceInputContainer}>
-              <Text style={styles.currencySymbol}>$</Text>
-              <TextInput
-                style={styles.priceInput}
-                placeholder="0"
-                value={proposedPrice}
-                onChangeText={setProposedPrice}
-                keyboardType="numeric"
+        ) : hasApplied ? (
+          <View style={styles.applicationStatusContainer}>
+            <View style={styles.statusIconContainer}>
+              <Ionicons 
+                name={
+                  applicationStatus === 'accepted' ? 'checkmark-circle' :
+                  applicationStatus === 'rejected' ? 'close-circle' :
+                  'time'
+                } 
+                size={48} 
+                color={
+                  applicationStatus === 'accepted' ? '#2E7D32' :
+                  applicationStatus === 'rejected' ? '#dc3545' :
+                  '#ffc107'
+                } 
               />
             </View>
+            <Text style={styles.statusTitle}>
+              {applicationStatus === 'accepted' ? 'Application Accepted!' :
+               applicationStatus === 'rejected' ? 'Application Not Selected' :
+               'Application Submitted'}
+            </Text>
+            <Text style={styles.statusMessage}>
+              {applicationStatus === 'accepted' ? 'Congratulations! The client has accepted your application. You can now start working on this job.' :
+               applicationStatus === 'rejected' ? 'Unfortunately, the client has chosen another applicant for this job. Keep applying to other opportunities!' :
+               'Your application has been submitted and is under review. The client will get back to you soon.'}
+            </Text>
+            <TouchableOpacity
+              style={styles.viewApplicationButton}
+              onPress={() => navigation.navigate('MyApplications')}
+            >
+              <Text style={styles.viewApplicationButtonText}>View My Applications</Text>
+            </TouchableOpacity>
           </View>
-
-          <TouchableOpacity
-            style={[styles.applyButton, loading && styles.disabledButton]}
-            onPress={handleApply}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#fff" size="small" />
-            ) : (
-              <Text style={styles.applyButtonText}>Submit Application</Text>
-            )}
-          </TouchableOpacity>
-
-          {/* Ban User Actions (for job posters) */}
-          {user && user.roles && user.roles.includes('administrator') && (
-            <View style={styles.banActions}>
-              <TouchableOpacity 
-                style={styles.banButton} 
-                onPress={() => handleBanUserFromJob(jobId, job.client.id.toString(), job.client.name)}
-              >
-                <Text style={styles.banButtonText}>Ban Client from Job</Text>
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={styles.globalBanButton} 
-                onPress={() => handleBanUser(job.client.id.toString(), job.client.name)}
-              >
-                <Text style={styles.globalBanButtonText}>Global Ban Client</Text>
-              </TouchableOpacity>
+        ) : (
+          <View style={styles.form}>
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Cover Message *</Text>
+              <Text style={styles.labelHint}>
+                Tell the client why you're the right person for this job. Include your relevant experience and availability.
+              </Text>
+              <TextInput
+                style={styles.textArea}
+                placeholder="I'm interested in this job because..."
+                value={coverMessage}
+                onChangeText={setCoverMessage}
+                multiline
+                numberOfLines={6}
+                textAlignVertical="top"
+              />
+              <Text style={styles.characterCount}>
+                {coverMessage.length}/500 characters
+              </Text>
             </View>
-          )}
-        </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Proposed Price (Optional)</Text>
+              <Text style={styles.labelHint}>
+                If you'd like to propose a different price than the budget, enter it here.
+              </Text>
+              <View style={styles.priceInputContainer}>
+                <Text style={styles.currencySymbol}>$</Text>
+                <TextInput
+                  style={styles.priceInput}
+                  placeholder="0"
+                  value={proposedPrice}
+                  onChangeText={setProposedPrice}
+                  keyboardType="numeric"
+                />
+              </View>
+            </View>
+
+            <TouchableOpacity
+              style={[styles.applyButton, loading && styles.disabledButton]}
+              onPress={handleApply}
+              disabled={loading}
+            >
+              {loading ? (
+                <ActivityIndicator color="#fff" size="small" />
+              ) : (
+                <Text style={styles.applyButtonText}>Submit Application</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Ban User Actions (for job posters) */}
+        {user && user.roles && user.roles.includes('administrator') && (
+          <View style={styles.banActions}>
+            <TouchableOpacity 
+              style={styles.banButton} 
+              onPress={() => handleBanUserFromJob(jobId, job.client.id.toString(), job.client.name)}
+            >
+              <Text style={styles.banButtonText}>Ban Client from Job</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={styles.globalBanButton} 
+              onPress={() => handleBanUser(job.client.id.toString(), job.client.name)}
+            >
+              <Text style={styles.globalBanButtonText}>Global Ban Client</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -424,5 +517,59 @@ const styles = StyleSheet.create({
     color: '#e74c3c',
     textAlign: 'center',
     marginTop: 50,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: '#666',
+  },
+  applicationStatusContainer: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 24,
+    margin: 16,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  statusIconContainer: {
+    marginBottom: 16,
+  },
+  statusTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  statusMessage: {
+    fontSize: 16,
+    color: '#666',
+    textAlign: 'center',
+    lineHeight: 22,
+    marginBottom: 24,
+  },
+  viewApplicationButton: {
+    backgroundColor: '#2E7D32',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  viewApplicationButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });

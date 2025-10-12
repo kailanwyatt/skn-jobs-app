@@ -20,26 +20,26 @@ interface MyApplicationsScreenProps {
 interface Application {
   id: string;
   jobId: string;
-  job: {
+  job?: {
     id: string;
-    title: string;
-    description: string;
-    budget: number;
-    location: string;
-    client: {
-      id: string;
-      name: string;
+    title?: string;
+    description?: string;
+    budget?: number;
+    location?: string;
+    client?: {
+      id?: string;
+      name?: string;
       profilePhoto?: string;
     };
   };
-  coverMessage: string;
+  coverMessage?: string;
   proposedPrice?: number;
-  status: 'pending' | 'accepted' | 'rejected';
-  createdAt: string;
+  status?: 'pending' | 'accepted' | 'rejected';
+  createdAt?: string;
 }
 
 export const MyApplicationsScreen: React.FC<MyApplicationsScreenProps> = ({ navigation }) => {
-  const { user, getMyApplications, banUser, banUserFromJob } = useApp();
+  const { user, getMyApplications, withdrawApplication, banUser, banUserFromJob, getConversations } = useApp();
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -71,11 +71,44 @@ export const MyApplicationsScreen: React.FC<MyApplicationsScreenProps> = ({ navi
     navigation.navigate('JobDetails', { jobId });
   };
 
-  const handleContactClient = (clientId: string, clientName: string) => {
-    navigation.navigate('Messages', {
-      recipientId: clientId,
-      recipientName: clientName
-    });
+  const handleContactClient = async (clientId: string, clientName: string) => {
+    try {
+      // Find existing conversation or create a new one
+      const conversations = await getConversations();
+      let conversation = conversations.find(conv => 
+        conv.other_user.id.toString() === clientId.toString()
+      );
+      
+      if (!conversation) {
+        // If no conversation exists, we'll create one when the first message is sent
+        // For now, navigate with the recipient info
+        navigation.navigate('Chat', {
+          conversationId: null, // Will be created on first message
+          otherUser: {
+            id: clientId,
+            name: clientName,
+            avatar: null
+          }
+        });
+      } else {
+        // Navigate to existing conversation
+        navigation.navigate('Chat', {
+          conversationId: conversation.id,
+          otherUser: conversation.other_user
+        });
+      }
+    } catch (error) {
+      console.error('Error finding conversation:', error);
+      // Fallback: navigate with recipient info
+      navigation.navigate('Chat', {
+        conversationId: null,
+        otherUser: {
+          id: clientId,
+          name: clientName,
+          avatar: null
+        }
+      });
+    }
   };
 
   const handleWithdrawApplication = async (applicationId: string) => {
@@ -89,9 +122,13 @@ export const MyApplicationsScreen: React.FC<MyApplicationsScreenProps> = ({ navi
           style: 'destructive',
           onPress: async () => {
             try {
-              // TODO: Implement withdraw application API
-              Alert.alert('Success', 'Application withdrawn successfully');
-              await loadApplications();
+              const result = await withdrawApplication(applicationId);
+              if (result.success) {
+                Alert.alert('Success', result.message);
+                await loadApplications();
+              } else {
+                Alert.alert('Error', result.message);
+              }
             } catch (error) {
               console.error('Error withdrawing application:', error);
               Alert.alert('Error', 'Failed to withdraw application');
@@ -165,10 +202,12 @@ export const MyApplicationsScreen: React.FC<MyApplicationsScreenProps> = ({ navi
   };
 
   const formatBudget = (budget: number) => {
+    if (!budget || typeof budget !== 'number') return '$0';
     return `$${budget.toFixed(0)}`;
   };
 
   const formatLocation = (location: string) => {
+    if (!location) return 'Unknown';
     switch (location) {
       case 'both': return 'Both Islands';
       case 'st_kitts': return 'St. Kitts';
@@ -177,43 +216,53 @@ export const MyApplicationsScreen: React.FC<MyApplicationsScreenProps> = ({ navi
     }
   };
 
-  const renderApplication = ({ item }: { item: Application }) => (
-    <View style={styles.applicationCard}>
+  const renderApplication = ({ item }: { item: Application }) => {
+    // Add safety checks for required properties
+    if (!item || !item.job) {
+      return (
+        <View style={styles.applicationCard}>
+          <Text style={styles.errorText}>Invalid application data</Text>
+        </View>
+      );
+    }
+
+    return (
+      <View style={styles.applicationCard}>
       <View style={styles.applicationHeader}>
         <View style={styles.jobInfo}>
-          <Text style={styles.jobTitle}>{item.job.title}</Text>
+          <Text style={styles.jobTitle}>{item.job.title || 'Untitled Job'}</Text>
           <View style={styles.jobMeta}>
             <View style={styles.metaItem}>
               <Ionicons name="cash-outline" size={14} color="#2E7D32" />
-              <Text style={styles.metaText}>{formatBudget(item.job.budget)}</Text>
+              <Text style={styles.metaText}>{formatBudget(item.job.budget || 0)}</Text>
             </View>
             <View style={styles.metaItem}>
               <Ionicons name="location-outline" size={14} color="#666" />
-              <Text style={styles.metaText}>{formatLocation(item.job.location)}</Text>
+              <Text style={styles.metaText}>{formatLocation(item.job.location || '')}</Text>
             </View>
           </View>
         </View>
         <View style={[
           styles.statusBadge,
-          { backgroundColor: getStatusColor(item.status) + '20' }
+          { backgroundColor: getStatusColor(item.status || 'pending') + '20' }
         ]}>
           <Ionicons 
-            name={getStatusIcon(item.status)} 
+            name={getStatusIcon(item.status || 'pending')} 
             size={16} 
-            color={getStatusColor(item.status)} 
+            color={getStatusColor(item.status || 'pending')} 
           />
           <Text style={[
             styles.statusText,
-            { color: getStatusColor(item.status) }
+            { color: getStatusColor(item.status || 'pending') }
           ]}>
-            {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
+            {(item.status || 'pending').charAt(0).toUpperCase() + (item.status || 'pending').slice(1)}
           </Text>
         </View>
       </View>
 
       <View style={styles.applicationContent}>
         <Text style={styles.coverMessage} numberOfLines={3}>
-          {item.coverMessage}
+          {item.coverMessage || 'No cover message provided'}
         </Text>
         
         {item.proposedPrice && (
@@ -226,13 +275,13 @@ export const MyApplicationsScreen: React.FC<MyApplicationsScreenProps> = ({ navi
         <View style={styles.clientInfo}>
           <View style={styles.clientAvatar}>
             <Text style={styles.avatarText}>
-              {item.job.client.name.charAt(0).toUpperCase()}
+              {item.job?.client?.name ? item.job.client.name.charAt(0).toUpperCase() : ''}
             </Text>
           </View>
           <View style={styles.clientDetails}>
-            <Text style={styles.clientName}>{item.job.client.name}</Text>
+            <Text style={styles.clientName}>{item.job?.client?.name ? item.job.client.name : 'Unknown'}</Text>
             <Text style={styles.applicationDate}>
-              Applied on {new Date(item.createdAt).toLocaleDateString()}
+              Applied on {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : 'Unknown date'}
             </Text>
           </View>
         </View>
@@ -241,24 +290,26 @@ export const MyApplicationsScreen: React.FC<MyApplicationsScreenProps> = ({ navi
       <View style={styles.applicationActions}>
         <TouchableOpacity
           style={styles.actionButton}
-          onPress={() => handleViewJob(item.jobId)}
+          onPress={() => handleViewJob(item.jobId || '')}
         >
           <Ionicons name="eye-outline" size={16} color="#666" />
           <Text style={styles.actionButtonText}>View Job</Text>
         </TouchableOpacity>
         
-        <TouchableOpacity
-          style={styles.actionButton}
-          onPress={() => handleContactClient(item.job.client.id, item.job.client.name)}
-        >
-          <Ionicons name="chatbubble-outline" size={16} color="#666" />
-          <Text style={styles.actionButtonText}>Message Client</Text>
-        </TouchableOpacity>
+        {item.job?.client?.id && (
+          <TouchableOpacity
+            style={styles.actionButton}
+            onPress={() => handleContactClient(item.job!.client!.id!, item.job!.client!.name || 'Unknown')}
+          >
+            <Ionicons name="chatbubble-outline" size={16} color="#666" />
+            <Text style={styles.actionButtonText}>Message Client</Text>
+          </TouchableOpacity>
+        )}
 
-        {item.status === 'pending' && (
+        {(item.status === 'pending') && (
           <TouchableOpacity
             style={[styles.actionButton, styles.withdrawButton]}
-            onPress={() => handleWithdrawApplication(item.id)}
+            onPress={() => handleWithdrawApplication(item.id || '')}
           >
             <Ionicons name="close-outline" size={16} color="#dc3545" />
             <Text style={[styles.actionButtonText, styles.withdrawButtonText]}>Withdraw</Text>
@@ -268,25 +319,30 @@ export const MyApplicationsScreen: React.FC<MyApplicationsScreenProps> = ({ navi
         {/* Ban User Actions (for administrators) */}
         {user && user.roles && user.roles.includes('administrator') && (
           <>
-            <TouchableOpacity
-              style={[styles.actionButton, styles.banButton]}
-              onPress={() => handleBanUserFromJob(item.jobId, item.job.client.id, item.job.client.name)}
-            >
-              <Ionicons name="ban" size={16} color="#fff" />
-              <Text style={[styles.actionButtonText, styles.banButtonText]}>Ban from Job</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.actionButton, styles.globalBanButton]}
-              onPress={() => handleBanUser(item.job.client.id, item.job.client.name)}
-            >
-              <Ionicons name="shield" size={16} color="#fff" />
-              <Text style={[styles.actionButtonText, styles.globalBanButtonText]}>Global Ban</Text>
-            </TouchableOpacity>
+            {item.job?.client?.id && (
+              <>
+                <TouchableOpacity
+                  style={[styles.actionButton, styles.banButton]}
+                  onPress={() => handleBanUserFromJob(item.jobId || '', item.job!.client!.id!, item.job!.client!.name || 'Unknown')}
+                >
+                  <Ionicons name="ban" size={16} color="#fff" />
+                  <Text style={[styles.actionButtonText, styles.banButtonText]}>Ban from Job</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.actionButton, styles.globalBanButton]}
+                  onPress={() => handleBanUser(item.job!.client!.id!, item.job!.client!.name || 'Unknown')}
+                >
+                  <Ionicons name="shield" size={16} color="#fff" />
+                  <Text style={[styles.actionButtonText, styles.globalBanButtonText]}>Global Ban</Text>
+                </TouchableOpacity>
+              </>
+            )}
           </>
         )}
       </View>
     </View>
-  );
+    );
+  };
 
   const getFilteredApplications = () => {
     return applications;
@@ -330,9 +386,9 @@ export const MyApplicationsScreen: React.FC<MyApplicationsScreenProps> = ({ navi
           </View>
         ) : (
           <FlatList
-            data={filteredApplications}
+            data={filteredApplications.filter(app => app && app.id)}
             renderItem={renderApplication}
-            keyExtractor={(item) => item.id}
+            keyExtractor={(item) => item?.id || 'unknown'}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.listContainer}
             refreshControl={
@@ -572,5 +628,11 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+  },
+  errorText: {
+    fontSize: 16,
+    color: '#dc3545',
+    textAlign: 'center',
+    padding: 20,
   },
 });

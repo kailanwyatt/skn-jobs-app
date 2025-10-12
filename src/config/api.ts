@@ -33,16 +33,33 @@ export const API_ENDPOINTS = {
     SEND_OTP: '/auth/send-otp',
     VERIFY_OTP: '/auth/verify-otp',
     RESEND_OTP: '/auth/resend-otp',
+    REQUEST_RESET: '/auth/request-reset',
+    RESET_PASSWORD: '/auth/reset-password',
+    LOGIN_OTP: '/auth/login-otp',
     ME: '/auth/me',
   },
   USERS: {
     LIST: '/users',
     DETAIL: (id: string) => `/users/${id}`,
     UPDATE: (id: string) => `/users/${id}`,
+    BAN: (id: string) => `/users/${id}/ban`,
+    UNBAN: (id: string) => `/users/${id}/unban`,
   },
   PROFILE: {
     GET: '/profile',
     UPDATE: '/profile',
+    UPDATE_STATUS: '/user/status',
+    CHANGE_PASSWORD: '/user/change-password',
+    EXPORT_DATA: '/user/export-data',
+    DELETE_ACCOUNT: '/user/delete-account',
+  },
+  NOTIFICATION_SETTINGS: {
+    GET: '/user/notification-settings',
+    UPDATE: '/user/notification-settings',
+  },
+  PRIVACY_SETTINGS: {
+    GET: '/user/privacy-settings',
+    UPDATE: '/user/privacy-settings',
   },
   STATS: {
     GET: '/stats',
@@ -62,6 +79,8 @@ export const API_ENDPOINTS = {
     UPDATE: (id: string) => `/jobs/${id}`,
     DELETE: (id: string) => `/jobs/${id}`,
     UPDATE_STATUS: (id: string) => `/jobs/${id}/status`,
+    BAN_USER: (jobId: string, userId: string) => `/jobs/${jobId}/ban-user/${userId}`,
+    UNBAN_USER: (jobId: string, userId: string) => `/jobs/${jobId}/unban-user/${userId}`,
   },
   APPLICATIONS: {
     LIST: '/applications',
@@ -69,6 +88,7 @@ export const API_ENDPOINTS = {
     JOB_APPLICATIONS: (jobId: string) => `/applications/job/${jobId}`,
     MY_APPLICATIONS: '/applications/my',
     UPDATE_STATUS: (applicationId: string) => `/applications/${applicationId}/status`,
+    CHECK_USER_APPLICATION: (jobId: string) => `/applications/check/${jobId}`,
   },
   CATEGORIES: {
     LIST: '/categories',

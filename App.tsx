@@ -23,6 +23,10 @@ import { VendorProfileScreen } from './src/screens/VendorProfileScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { EditProfileScreen } from './src/screens/EditProfileScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
+import { NotificationSettingsScreen } from './src/screens/NotificationSettingsScreen';
+import { PrivacySettingsScreen } from './src/screens/PrivacySettingsScreen';
+import { AccountSettingsScreen } from './src/screens/AccountSettingsScreen';
+import { HelpSupportScreen } from './src/screens/HelpSupportScreen';
 import { MyJobsScreen } from './src/screens/MyJobsScreen';
 import { MyServicesScreen } from './src/screens/MyServicesScreen';
 import { PostJobScreen } from './src/screens/PostJobScreen';
@@ -258,6 +262,34 @@ const AppNavigator = () => {
       <Stack.Screen
         name="Settings"
         component={SettingsScreen}
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="NotificationSettings"
+        component={NotificationSettingsScreen}
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="PrivacySettings"
+        component={PrivacySettingsScreen}
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="AccountSettings"
+        component={AccountSettingsScreen}
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="HelpSupport"
+        component={HelpSupportScreen}
         options={{
           headerShown: false,
         }}

@@ -85,8 +85,12 @@ class OTPService {
           body: JSON.stringify(requestBody),
         });
 
+      console.log('OTPService: Full response:', JSON.stringify(response, null, 2));
+      
       if (response.success) {
         console.log('OTPService: OTP verified successfully');
+        console.log('OTPService: Token:', response.token);
+        console.log('OTPService: User:', response.user);
         return {
           success: true,
           message: response.message || 'Phone number verified successfully',

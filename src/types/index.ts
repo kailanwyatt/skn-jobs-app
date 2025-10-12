@@ -12,6 +12,7 @@ export interface User {
   phone: string;
   location: Island;
   total_jobs: number;
+  account_status?: 'active' | 'inactive';
 }
 
 export interface Service {

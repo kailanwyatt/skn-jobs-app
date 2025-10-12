@@ -3,6 +3,7 @@ import { Island, User, Service, Job, Category } from '../types';
 import { StorageService } from '../services/storage';
 import { apiService } from '../services/apiService';
 import { otpService } from '../services/otpService';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 interface AppContextType {
   selectedIsland: Island;
@@ -31,8 +32,8 @@ interface AppContextType {
   refreshJobs: () => Promise<void>;
   refreshUsers: () => Promise<void>;
   refreshCategories: () => Promise<void>;
-  login: (email: string, password: string) => Promise<void>;
-  register: (userData: any) => Promise<void>;
+  login: (email: string, password: string) => Promise<{ pendingApplication: { success: boolean; message: string } | null; token: string; user: User }>;
+  register: (userData: any) => Promise<{ pendingApplication: { success: boolean; message: string } | null; token: string; user: User }>;
   logout: () => Promise<void>;
   requestPasswordReset: (email: string) => Promise<{ success: boolean; message: string }>;
   resetPasswordWithOTP: (phone: string, otp: string, newPassword: string) => Promise<{ success: boolean; token?: string; user?: User; message: string }>;
@@ -72,7 +73,9 @@ interface AppContextType {
   applyForJob: (jobId: string, coverMessage: string, proposedPrice?: number) => Promise<{ success: boolean; message: string }>;
   getJobApplications: (jobId: string) => Promise<any[]>;
   getMyApplications: () => Promise<any[]>;
+  checkUserApplication: (jobId: string) => Promise<{ has_applied: boolean; application?: any }>;
   updateApplicationStatus: (applicationId: string, status: 'pending' | 'accepted' | 'rejected') => Promise<{ success: boolean; message: string }>;
+  withdrawApplication: (applicationId: string) => Promise<{ success: boolean; message: string }>;
   
   // File upload
   uploadFile: (file: any) => Promise<any>;
@@ -80,12 +83,31 @@ interface AppContextType {
   // Status management
   updateJobStatus: (jobId: string, status: 'open' | 'in_progress' | 'completed' | 'cancelled' | 'closed') => Promise<{ success: boolean; message: string }>;
   updateServiceStatus: (serviceId: string, status: 'active' | 'inactive' | 'suspended' | 'archived') => Promise<{ success: boolean; message: string }>;
+  updateUserStatus: (status: 'active' | 'inactive') => Promise<{ success: boolean; message: string }>;
   
   // User banning methods
   banUser: (userId: string, reason?: string) => Promise<{ success: boolean; message: string }>;
   unbanUser: (userId: string) => Promise<{ success: boolean; message: string }>;
   banUserFromJob: (jobId: string, userId: string) => Promise<{ success: boolean; message: string }>;
   unbanUserFromJob: (jobId: string, userId: string) => Promise<{ success: boolean; message: string }>;
+  
+  // Chat methods
+  getConversations: () => Promise<any[]>;
+  getMessages: (conversationId: string) => Promise<any[]>;
+  sendMessage: (recipientId: string, message: string, conversationId?: string) => Promise<{ success: boolean; message: string; data?: any }>;
+  
+  // Settings API methods
+  getNotificationSettings: () => Promise<any>;
+  updateNotificationSettings: (settings: any) => Promise<{ success: boolean; message: string }>;
+  getPrivacySettings: () => Promise<any>;
+  updatePrivacySettings: (settings: any) => Promise<{ success: boolean; message: string }>;
+  changePassword: (currentPassword: string, newPassword: string, confirmPassword: string) => Promise<{ success: boolean; message: string }>;
+  exportUserData: () => Promise<{ success: boolean; message: string; data?: any }>;
+  deleteUserAccount: (confirmation: string) => Promise<{ success: boolean; message: string }>;
+  
+  // Debug methods
+  healthCheck: () => Promise<{ success: boolean; message: string; endpoints?: any }>;
+  testEndpoint: (endpoint: string, method?: string) => Promise<{ success: boolean; message: string; status?: number }>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -175,6 +197,38 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     }
   };
 
+  const handlePendingApplication = async () => {
+    try {
+      console.log('AppContext: handlePendingApplication called');
+      const pendingApplication = await AsyncStorage.getItem('pendingApplication');
+      console.log('AppContext: Pending application data:', pendingApplication);
+      
+      if (pendingApplication) {
+        const applicationData = JSON.parse(pendingApplication);
+        console.log('AppContext: Parsed application data:', applicationData);
+        
+        const result = await applyForJob(
+          applicationData.jobId,
+          applicationData.coverMessage,
+          applicationData.proposedPrice
+        );
+        
+        console.log('AppContext: Application submission result:', result);
+        
+        if (result.success) {
+          // Clear the pending application
+          await AsyncStorage.removeItem('pendingApplication');
+          console.log('AppContext: Pending application cleared');
+          return { success: true, message: 'Your application has been automatically submitted!' };
+        }
+      }
+      return null;
+    } catch (error) {
+      console.error('Failed to submit pending application:', error);
+      return null;
+    }
+  };
+
   const login = async (email: string, password: string) => {
     try {
       const response = await apiService.login(email, password);
@@ -183,6 +237,10 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       setIsAuthenticated(true);
       await StorageService.setUserToken(response.token);
       await StorageService.setUserData(response.user);
+      
+      // Check for pending application
+      const pendingResult = await handlePendingApplication();
+      return { ...response, pendingApplication: pendingResult };
     } catch (error) {
       console.error('Login failed:', error);
       throw error;
@@ -197,6 +255,10 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       setIsAuthenticated(true);
       await StorageService.setUserToken(response.token);
       await StorageService.setUserData(response.user);
+      
+      // Check for pending application
+      const pendingResult = await handlePendingApplication();
+      return { ...response, pendingApplication: pendingResult };
     } catch (error) {
       console.error('Registration failed:', error);
       throw error;
@@ -232,15 +294,27 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
 
   const loginWithOTP = async (phone: string, otp: string, sessionId: string) => {
     try {
+      console.log('AppContext: loginWithOTP called with phone:', phone, 'sessionId:', sessionId);
       const result = await otpService.verifyOTP(phone, otp, sessionId);
+      console.log('AppContext: OTP verification result:', JSON.stringify(result, null, 2));
+      
       if (result.success && result.token && result.user) {
+        console.log('AppContext: Setting up authentication with token and user');
         apiService.setToken(result.token);
         setUser(result.user);
         setIsAuthenticated(true);
         await StorageService.setUserToken(result.token);
         await StorageService.setUserData(result.user);
+        
+        // Check for pending application
+        console.log('AppContext: Checking for pending application');
+        const pendingResult = await handlePendingApplication();
+        console.log('AppContext: Pending application result:', pendingResult);
+        return { ...result, pendingApplication: pendingResult };
+      } else {
+        console.log('AppContext: OTP verification failed or missing token/user');
+        return result;
       }
-      return result;
     } catch (error) {
       console.error('OTP login failed:', error);
       throw error;
@@ -407,12 +481,31 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     }
   };
 
+  const checkUserApplication = async (jobId: string) => {
+    try {
+      return await apiService.checkUserApplication(jobId);
+    } catch (error) {
+      console.error('Failed to check user application:', error);
+      throw error;
+    }
+  };
+
   const updateApplicationStatus = async (applicationId: string, status: 'pending' | 'accepted' | 'rejected') => {
     try {
       const result = await apiService.updateApplicationStatus(applicationId, status);
       return result;
     } catch (error) {
       console.error('Application status update failed:', error);
+      throw error;
+    }
+  };
+
+  const withdrawApplication = async (applicationId: string) => {
+    try {
+      const result = await apiService.withdrawApplication(applicationId);
+      return result;
+    } catch (error) {
+      console.error('Application withdrawal failed:', error);
       throw error;
     }
   };
@@ -443,6 +536,20 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       return result;
     } catch (error) {
       console.error('Service status update failed:', error);
+      throw error;
+    }
+  };
+
+  const updateUserStatus = async (status: 'active' | 'inactive') => {
+    try {
+      const result = await apiService.updateUserStatus(status);
+      if (result.success && user) {
+        // Update user data in context
+        setUser({ ...user, account_status: status });
+      }
+      return result;
+    } catch (error) {
+      console.error('Failed to update user status:', error);
       throw error;
     }
   };
@@ -484,6 +591,117 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       return result;
     } catch (error) {
       console.error('Job user unban failed:', error);
+      throw error;
+    }
+  };
+
+  // Chat methods
+  const getConversations = async () => {
+    try {
+      return await apiService.getConversations();
+    } catch (error) {
+      console.error('Failed to get conversations:', error);
+      throw error;
+    }
+  };
+
+  const getMessages = async (conversationId: string) => {
+    try {
+      return await apiService.getMessages(conversationId);
+    } catch (error) {
+      console.error('Failed to get messages:', error);
+      throw error;
+    }
+  };
+
+  const sendMessage = async (recipientId: string, message: string, conversationId?: string) => {
+    try {
+      return await apiService.sendMessage(recipientId, message, conversationId);
+    } catch (error) {
+      console.error('Failed to send message:', error);
+      throw error;
+    }
+  };
+
+  // Settings API methods
+  const getNotificationSettings = async () => {
+    try {
+      return await apiService.getNotificationSettings();
+    } catch (error) {
+      console.error('Failed to get notification settings:', error);
+      throw error;
+    }
+  };
+
+  const updateNotificationSettings = async (settings: any) => {
+    try {
+      return await apiService.updateNotificationSettings(settings);
+    } catch (error) {
+      console.error('Failed to update notification settings:', error);
+      throw error;
+    }
+  };
+
+  const getPrivacySettings = async () => {
+    try {
+      return await apiService.getPrivacySettings();
+    } catch (error) {
+      console.error('Failed to get privacy settings:', error);
+      throw error;
+    }
+  };
+
+  const updatePrivacySettings = async (settings: any) => {
+    try {
+      return await apiService.updatePrivacySettings(settings);
+    } catch (error) {
+      console.error('Failed to update privacy settings:', error);
+      throw error;
+    }
+  };
+
+  const changePassword = async (currentPassword: string, newPassword: string, confirmPassword: string) => {
+    try {
+      return await apiService.changePassword(currentPassword, newPassword, confirmPassword);
+    } catch (error) {
+      console.error('Failed to change password:', error);
+      throw error;
+    }
+  };
+
+  const exportUserData = async () => {
+    try {
+      return await apiService.exportUserData();
+    } catch (error) {
+      console.error('Failed to export user data:', error);
+      throw error;
+    }
+  };
+
+  const deleteUserAccount = async (confirmation: string) => {
+    try {
+      return await apiService.deleteUserAccount(confirmation);
+    } catch (error) {
+      console.error('Failed to delete user account:', error);
+      throw error;
+    }
+  };
+
+  // Debug methods
+  const healthCheck = async () => {
+    try {
+      return await apiService.healthCheck();
+    } catch (error) {
+      console.error('Failed to perform health check:', error);
+      throw error;
+    }
+  };
+
+  const testEndpoint = async (endpoint: string, method: string = 'GET') => {
+    try {
+      return await apiService.testEndpoint(endpoint, method);
+    } catch (error) {
+      console.error('Failed to test endpoint:', error);
       throw error;
     }
   };
@@ -566,14 +784,33 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     applyForJob,
     getJobApplications,
     getMyApplications,
+    checkUserApplication,
     updateApplicationStatus,
+    withdrawApplication,
     uploadFile,
     updateJobStatus,
     updateServiceStatus,
+    updateUserStatus,
     banUser,
     unbanUser,
     banUserFromJob,
     unbanUserFromJob,
+    getConversations,
+    getMessages,
+    sendMessage,
+    
+    // Settings API methods
+    getNotificationSettings,
+    updateNotificationSettings,
+    getPrivacySettings,
+    updatePrivacySettings,
+    changePassword,
+    exportUserData,
+    deleteUserAccount,
+    
+    // Debug methods
+    healthCheck,
+    testEndpoint,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

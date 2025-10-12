@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,8 @@ import {
   StyleSheet,
   FlatList,
   Image,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
@@ -26,53 +28,92 @@ interface MessagesScreenProps {
 }
 
 export const MessagesScreen: React.FC<MessagesScreenProps> = ({ navigation }) => {
-  const { users } = useApp();
+  const { getConversations, isAuthenticated } = useApp();
+  const [conversations, setConversations] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   
   const handleBack = () => {
     navigation.goBack();
   };
-  
-  // Mock conversations using live user data
-  const conversations = [
-    {
-      id: '1',
-      user: users[0] || { id: 1, display_name: 'John Doe', avatar_url: 'https://via.placeholder.com/50' },
-      lastMessage: 'Hi, I\'m interested in your cleaning service',
-      timestamp: '2 min ago',
-      unread: true,
-    },
-    {
-      id: '2',
-      user: users[1] || { id: 2, display_name: 'Jane Smith', avatar_url: 'https://via.placeholder.com/50' },
-      lastMessage: 'When can you start the electrical work?',
-      timestamp: '1 hour ago',
-      unread: false,
-    },
-    {
-      id: '3',
-      user: users[2] || { id: 3, display_name: 'Mike Johnson', avatar_url: 'https://via.placeholder.com/50' },
-      lastMessage: 'Thank you for the great service!',
-      timestamp: '2 hours ago',
-      unread: false,
-    },
-  ];
+
+  const loadConversations = async () => {
+    if (!isAuthenticated) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const data = await getConversations();
+      setConversations(data);
+    } catch (error) {
+      console.error('Error loading conversations:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await loadConversations();
+    setRefreshing(false);
+  };
+
+  useEffect(() => {
+    loadConversations();
+  }, [isAuthenticated]);
+
+  const formatTime = (timestamp: string) => {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
+    
+    if (diffInMinutes < 1) return 'Just now';
+    if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
+    if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}h ago`;
+    return date.toLocaleDateString();
+  };
+
+  const handleConversationPress = (conversation: any) => {
+    navigation.navigate('Chat', {
+      conversationId: conversation.id,
+      otherUser: conversation.other_user,
+    });
+  };
 
   const renderConversation = ({ item }: { item: any }) => (
     <TouchableOpacity
       style={styles.conversationCard}
-      onPress={() => navigation.navigate('Chat', { userId: item.user.id })}
+      onPress={() => handleConversationPress(item)}
     >
-      <Image source={{ uri: item.user.avatar_url || 'https://via.placeholder.com/50' }} style={styles.avatar} />
+      <View style={styles.avatarContainer}>
+        <Image
+          source={{ uri: item.other_user?.avatar || 'https://via.placeholder.com/50' }}
+          style={styles.avatar}
+        />
+        {item.unread_count > 0 && (
+          <View style={styles.unreadBadge}>
+            <Text style={styles.unreadText}>{item.unread_count}</Text>
+          </View>
+        )}
+      </View>
+      
       <View style={styles.conversationContent}>
         <View style={styles.conversationHeader}>
-          <Text style={styles.userName}>{decodeHtmlEntities(item.user.display_name || item.user.first_name || 'Unknown User')}</Text>
-          <Text style={styles.timestamp}>{item.timestamp}</Text>
+          <Text style={styles.userName}>
+            {decodeHtmlEntities(item.other_user?.name || 'Unknown User')}
+          </Text>
+          <Text style={styles.timestamp}>
+            {formatTime(item.last_message_time)}
+          </Text>
         </View>
-        <View style={styles.messageRow}>
-          <Text style={styles.lastMessage} numberOfLines={1}>{item.lastMessage}</Text>
-          {item.unread && <View style={styles.unreadDot} />}
-        </View>
+        
+        <Text style={styles.lastMessage} numberOfLines={2}>
+          {decodeHtmlEntities(item.last_message || 'No messages yet')}
+        </Text>
       </View>
+      
+      <Ionicons name="chevron-forward" size={20} color="#ccc" />
     </TouchableOpacity>
   );
 
@@ -88,20 +129,41 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({ navigation }) =>
         </TouchableOpacity>
       </View>
 
-      <FlatList
-        data={conversations}
-        renderItem={renderConversation}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContainer}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Ionicons name="chatbubbles-outline" size={64} color="#ccc" />
-            <Text style={styles.emptyText}>No messages yet</Text>
-            <Text style={styles.emptySubtext}>Start a conversation with a service provider!</Text>
-          </View>
-        }
-      />
+      {loading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#FF6B35" />
+          <Text style={styles.loadingText}>Loading conversations...</Text>
+        </View>
+      ) : !isAuthenticated ? (
+        <View style={styles.emptyContainer}>
+          <Ionicons name="chatbubbles-outline" size={64} color="#ccc" />
+          <Text style={styles.emptyText}>Please log in to view messages</Text>
+          <Text style={styles.emptySubtext}>You need to be authenticated to access your conversations</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={conversations}
+          renderItem={renderConversation}
+          keyExtractor={(item) => item.id.toString()}
+          contentContainerStyle={styles.listContainer}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              colors={['#FF6B35']}
+              tintColor="#FF6B35"
+            />
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Ionicons name="chatbubbles-outline" size={64} color="#ccc" />
+              <Text style={styles.emptyText}>No conversations yet</Text>
+              <Text style={styles.emptySubtext}>Start a conversation by applying to a job or contacting a service provider</Text>
+            </View>
+          }
+        />
+      )}
     </View>
   );
 };
@@ -207,5 +269,35 @@ const styles = StyleSheet.create({
     color: '#999',
     marginTop: 4,
     textAlign: 'center',
+  },
+  avatarContainer: {
+    position: 'relative',
+  },
+  unreadBadge: {
+    position: 'absolute',
+    top: -5,
+    right: -5,
+    backgroundColor: '#FF6B35',
+    borderRadius: 10,
+    minWidth: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unreadText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: '#666',
   },
 });

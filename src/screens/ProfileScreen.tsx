@@ -27,7 +27,7 @@ interface ProfileScreenProps {
 }
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
-  const { user, logout, isAuthenticated, banUser, unbanUser } = useApp();
+  const { user, logout, isAuthenticated, banUser, unbanUser, updateUserStatus } = useApp();
 
   // Show login prompt if user is not authenticated
   if (!isAuthenticated) {
@@ -136,6 +136,45 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
     navigation.navigate('Messages');
   };
 
+  const handleAccountDeactivation = async () => {
+    const isCurrentlyActive = user?.account_status !== 'inactive';
+    const action = isCurrentlyActive ? 'deactivate' : 'reactivate';
+    const actionText = isCurrentlyActive ? 'Deactivate' : 'Reactivate';
+    
+    Alert.alert(
+      `${actionText} Account`,
+      isCurrentlyActive 
+        ? 'Are you sure you want to deactivate your account? This will hide all your services and job requests from other users. You can reactivate it anytime.'
+        : 'Are you sure you want to reactivate your account? This will make your services and job requests visible to other users again.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: actionText,
+          style: isCurrentlyActive ? 'destructive' : 'default',
+          onPress: async () => {
+            try {
+              const newStatus = isCurrentlyActive ? 'inactive' : 'active';
+              const result = await updateUserStatus(newStatus);
+              if (result.success) {
+                Alert.alert(
+                  'Success', 
+                  isCurrentlyActive 
+                    ? 'Your account has been deactivated. Your services and jobs are now hidden from other users.'
+                    : 'Your account has been reactivated. Your services and jobs are now visible to other users.'
+                );
+              } else {
+                Alert.alert('Error', result.message || 'Failed to update account status');
+              }
+            } catch (error) {
+              console.error('Error updating account status:', error);
+              Alert.alert('Error', 'Failed to update account status');
+            }
+          }
+        }
+      ]
+    );
+  };
+
 
   if (!user) {
     return (
@@ -156,6 +195,18 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
         <Text style={styles.userName}>{decodeHtmlEntities(user.display_name || user.first_name || 'User')}</Text>
         <Text style={styles.userPhone}>{user.phone || 'No phone number'}</Text>
         
+        {/* Account Status Indicator */}
+        <View style={[
+          styles.statusBadge,
+          { backgroundColor: user.account_status === 'inactive' ? '#ffc107' : '#28a745' }
+        ]}>
+          <Text style={[
+            styles.statusText,
+            { color: user.account_status === 'inactive' ? '#856404' : '#155724' }
+          ]}>
+            {user.account_status === 'inactive' ? 'Account Deactivated' : 'Account Active'}
+          </Text>
+        </View>
       </View>
 
       {/* Quick Stats */}
@@ -229,6 +280,18 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
 
       {/* Account Actions */}
       <View style={styles.actionsContainer}>
+        <TouchableOpacity 
+          style={[
+            styles.deactivationButton,
+            { backgroundColor: user.account_status === 'inactive' ? '#28a745' : '#dc3545' }
+          ]} 
+          onPress={handleAccountDeactivation}
+        >
+          <Text style={styles.deactivationButtonText}>
+            {user.account_status === 'inactive' ? 'Reactivate Account' : 'Deactivate Account'}
+          </Text>
+        </TouchableOpacity>
+        
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
           <Text style={styles.logoutButtonText}>Logout</Text>
         </TouchableOpacity>
@@ -265,6 +328,16 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#e8f5e8',
     marginBottom: 16,
+  },
+  statusBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    marginTop: 8,
+  },
+  statusText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   statsContainer: {
     flexDirection: 'row',
@@ -333,6 +406,17 @@ const styles = StyleSheet.create({
   },
   actionsContainer: {
     padding: 16,
+  },
+  deactivationButton: {
+    borderRadius: 8,
+    padding: 16,
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  deactivationButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
   },
   logoutButton: {
     backgroundColor: '#ff4444',

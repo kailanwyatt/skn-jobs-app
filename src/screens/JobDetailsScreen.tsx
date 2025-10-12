@@ -24,7 +24,7 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
   route 
 }) => {
   const { jobId } = route.params;
-  const { jobs, users, banUser, banUserFromJob } = useApp();
+  const { jobs, users, banUser, banUserFromJob, getConversations } = useApp();
   const [imageModalVisible, setImageModalVisible] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
@@ -42,11 +42,43 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
     navigation.navigate('ApplyJob', { jobId: job.id });
   };
 
-  const handleContactClient = () => {
-    navigation.navigate('Messages', { 
-      recipientId: job.client.id,
-      recipientName: job.client.name 
-    });
+  const handleContactClient = async () => {
+    try {
+      // Find existing conversation or create a new one
+      const conversations = await getConversations();
+      let conversation = conversations.find(conv => 
+        conv.other_user.id.toString() === job.client.id.toString()
+      );
+      
+      if (!conversation) {
+        // If no conversation exists, we'll create one when the first message is sent
+        navigation.navigate('Chat', {
+          conversationId: null, // Will be created on first message
+          otherUser: {
+            id: job.client.id,
+            name: job.client.name,
+            avatar: job.client.profilePhoto
+          }
+        });
+      } else {
+        // Navigate to existing conversation
+        navigation.navigate('Chat', {
+          conversationId: conversation.id,
+          otherUser: conversation.other_user
+        });
+      }
+    } catch (error) {
+      console.error('Error finding conversation:', error);
+      // Fallback: navigate with recipient info
+      navigation.navigate('Chat', {
+        conversationId: null,
+        otherUser: {
+          id: job.client.id,
+          name: job.client.name,
+          avatar: job.client.profilePhoto
+        }
+      });
+    }
   };
 
   const handleViewClientProfile = () => {

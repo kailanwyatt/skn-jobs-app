@@ -47,10 +47,17 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
     setLoading(true);
 
     try {
-      await login(email.trim(), password);
-      Alert.alert('Success', 'Login successful!', [
-        { text: 'OK', onPress: () => navigation.navigate('MainTabs') }
-      ]);
+      const result = await login(email.trim(), password);
+      
+      if (result.pendingApplication && result.pendingApplication.success) {
+        Alert.alert('Success', result.pendingApplication.message, [
+          { text: 'OK', onPress: () => navigation.navigate('MainTabs') }
+        ]);
+      } else {
+        Alert.alert('Success', 'Login successful!', [
+          { text: 'OK', onPress: () => navigation.navigate('MainTabs') }
+        ]);
+      }
 
     } catch (error) {
       console.error('Login error:', error);

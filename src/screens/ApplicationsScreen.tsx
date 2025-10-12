@@ -42,7 +42,7 @@ interface Application {
 
 export const ApplicationsScreen: React.FC<ApplicationsScreenProps> = ({ navigation, route }) => {
   const { jobId } = route.params;
-  const { jobs, getJobApplications, updateApplicationStatus, banUser, banUserFromJob } = useApp();
+  const { jobs, getJobApplications, updateApplicationStatus, updateJobStatus, banUser, banUserFromJob } = useApp();
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -131,6 +131,35 @@ export const ApplicationsScreen: React.FC<ApplicationsScreenProps> = ({ navigati
       recipientId: providerId,
       recipientName: providerName
     });
+  };
+
+  const handleCloseJob = () => {
+    Alert.alert(
+      'Close Job',
+      'Are you sure you want to close this job? This will prevent new applications and notify all pending applicants.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Close Job',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const result = await updateJobStatus(jobId, 'closed');
+              if (result.success) {
+                Alert.alert('Success', 'Job has been closed successfully', [
+                  { text: 'OK', onPress: () => navigation.goBack() }
+                ]);
+              } else {
+                Alert.alert('Error', result.message);
+              }
+            } catch (error) {
+              console.error('Error closing job:', error);
+              Alert.alert('Error', 'Failed to close job');
+            }
+          }
+        }
+      ]
+    );
   };
 
   const handleBanUser = async (userId: string, userName: string) => {
@@ -325,7 +354,9 @@ export const ApplicationsScreen: React.FC<ApplicationsScreenProps> = ({ navigati
         <Text style={styles.headerTitle}>
           Applications for "{job?.title || 'Job'}"
         </Text>
-        <View style={{ width: 24 }} />
+        <TouchableOpacity onPress={handleCloseJob} style={styles.closeJobButton}>
+          <Ionicons name="close-circle" size={24} color="#ff4444" />
+        </TouchableOpacity>
       </View>
 
       <View style={styles.content}>
@@ -373,6 +404,9 @@ const styles = StyleSheet.create({
     color: '#333',
     flex: 1,
     textAlign: 'center',
+  },
+  closeJobButton: {
+    padding: 4,
   },
   content: {
     flex: 1,

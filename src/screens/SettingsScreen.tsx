@@ -16,7 +16,7 @@ interface SettingsScreenProps {
 }
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) => {
-  const { selectedIsland, setSelectedIsland } = useApp();
+  const { selectedIsland, setSelectedIsland, logout, healthCheck } = useApp();
 
   const handleBack = () => {
     navigation.goBack();
@@ -29,55 +29,36 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
   };
 
   const handleNotificationSettings = () => {
-    Alert.alert(
-      'Notification Settings',
-      'Choose your notification preferences:',
-      [
-        { text: 'All Notifications', onPress: () => console.log('All notifications enabled') },
-        { text: 'Important Only', onPress: () => console.log('Important notifications only') },
-        { text: 'None', onPress: () => console.log('Notifications disabled') },
-        { text: 'Cancel', style: 'cancel' }
-      ]
-    );
+    navigation.navigate('NotificationSettings');
   };
 
   const handlePrivacySettings = () => {
-    Alert.alert(
-      'Privacy & Security',
-      'Manage your privacy settings:',
-      [
-        { text: 'Profile Visibility', onPress: () => console.log('Profile visibility settings') },
-        { text: 'Data Usage', onPress: () => console.log('Data usage settings') },
-        { text: 'Blocked Users', onPress: () => console.log('Blocked users list') },
-        { text: 'Cancel', style: 'cancel' }
-      ]
-    );
+    navigation.navigate('PrivacySettings');
   };
 
   const handleAccountSettings = () => {
-    Alert.alert(
-      'Account Settings',
-      'Manage your account:',
-      [
-        { text: 'Change Password', onPress: () => console.log('Change password') },
-        { text: 'Delete Account', onPress: () => console.log('Delete account') },
-        { text: 'Export Data', onPress: () => console.log('Export data') },
-        { text: 'Cancel', style: 'cancel' }
-      ]
-    );
+    navigation.navigate('AccountSettings');
   };
 
   const handleHelpSupport = () => {
-    Alert.alert(
-      'Help & Support',
-      'How can we help you?',
-      [
-        { text: 'FAQ', onPress: () => console.log('FAQ') },
-        { text: 'Contact Support', onPress: () => console.log('Contact support') },
-        { text: 'Report Bug', onPress: () => console.log('Report bug') },
-        { text: 'Cancel', style: 'cancel' }
-      ]
-    );
+    navigation.navigate('HelpSupport');
+  };
+
+  const handleDebugAPI = async () => {
+    try {
+      const result = await healthCheck();
+      Alert.alert(
+        'API Health Check',
+        `Status: ${result.success ? 'Healthy' : 'Unhealthy'}\n\nMessage: ${result.message}`,
+        [{ text: 'OK' }]
+      );
+    } catch (error) {
+      Alert.alert(
+        'API Health Check Failed',
+        `Error: ${error}`,
+        [{ text: 'OK' }]
+      );
+    }
   };
 
   const handleAbout = () => {
@@ -170,6 +151,22 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
           <Ionicons name="chevron-forward" size={20} color="#ccc" />
         </TouchableOpacity>
 
+        {/* Debug Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Debug</Text>
+          
+          <TouchableOpacity style={styles.settingItem} onPress={handleDebugAPI}>
+            <View style={styles.settingInfo}>
+              <Ionicons name="bug-outline" size={24} color="#666" />
+              <View style={styles.settingText}>
+                <Text style={styles.settingLabel}>API Health Check</Text>
+                <Text style={styles.settingDescription}>Test API connectivity and endpoints</Text>
+              </View>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#ccc" />
+          </TouchableOpacity>
+        </View>
+
         <TouchableOpacity style={styles.settingItem} onPress={handleAbout}>
           <View style={styles.settingInfo}>
             <Ionicons name="information-circle-outline" size={24} color="#666" />
@@ -182,13 +179,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
         </TouchableOpacity>
       </View>
 
-      {/* Coming Soon Notice */}
-      <View style={styles.noticeContainer}>
-        <Ionicons name="information-circle" size={24} color="#FF6B35" />
-        <Text style={styles.noticeText}>
-          More settings options are coming soon! You'll be able to customize notifications, manage privacy settings, and access advanced account features.
-        </Text>
-      </View>
     </ScrollView>
   );
 };
@@ -276,20 +266,5 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 12,
     fontWeight: '600',
-  },
-  noticeContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#fff3e0',
-    borderRadius: 8,
-    padding: 16,
-    margin: 20,
-  },
-  noticeText: {
-    flex: 1,
-    fontSize: 14,
-    color: '#e65100',
-    marginLeft: 12,
-    lineHeight: 20,
   },
 });
