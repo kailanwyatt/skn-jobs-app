@@ -1,13 +1,12 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { Island, UserPreference, User, Service, Job, Category } from '../types';
+import { Island, User, Service, Job, Category } from '../types';
 import { StorageService } from '../services/storage';
 import { apiService } from '../services/apiService';
+import { otpService } from '../services/otpService';
 
 interface AppContextType {
   selectedIsland: Island;
   setSelectedIsland: (island: Island) => void;
-  userPreference: UserPreference;
-  setUserPreference: (preference: UserPreference) => void;
   isAuthenticated: boolean;
   setIsAuthenticated: (authenticated: boolean) => void;
   user: User | null;
@@ -35,6 +34,9 @@ interface AppContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (userData: any) => Promise<void>;
   logout: () => Promise<void>;
+  requestPasswordReset: (email: string) => Promise<{ success: boolean; message: string }>;
+  resetPasswordWithOTP: (phone: string, otp: string, newPassword: string) => Promise<{ success: boolean; token?: string; user?: User; message: string }>;
+  loginWithOTP: (phone: string, otp: string, sessionId: string) => Promise<{ success: boolean; token?: string; user?: User; message: string }>;
   createJob: (jobData: {
     title: string;
     description: string;
@@ -65,6 +67,25 @@ interface AppContextType {
   deleteJob: (jobId: string) => Promise<{ success: boolean; message: string }>;
   updateService: (serviceId: string, serviceData: any) => Promise<{ success: boolean; service: Service; message: string }>;
   deleteService: (serviceId: string) => Promise<{ success: boolean; message: string }>;
+  
+  // Application methods
+  applyForJob: (jobId: string, coverMessage: string, proposedPrice?: number) => Promise<{ success: boolean; message: string }>;
+  getJobApplications: (jobId: string) => Promise<any[]>;
+  getMyApplications: () => Promise<any[]>;
+  updateApplicationStatus: (applicationId: string, status: 'pending' | 'accepted' | 'rejected') => Promise<{ success: boolean; message: string }>;
+  
+  // File upload
+  uploadFile: (file: any) => Promise<any>;
+  
+  // Status management
+  updateJobStatus: (jobId: string, status: 'open' | 'in_progress' | 'completed' | 'cancelled' | 'closed') => Promise<{ success: boolean; message: string }>;
+  updateServiceStatus: (serviceId: string, status: 'active' | 'inactive' | 'suspended' | 'archived') => Promise<{ success: boolean; message: string }>;
+  
+  // User banning methods
+  banUser: (userId: string, reason?: string) => Promise<{ success: boolean; message: string }>;
+  unbanUser: (userId: string) => Promise<{ success: boolean; message: string }>;
+  banUserFromJob: (jobId: string, userId: string) => Promise<{ success: boolean; message: string }>;
+  unbanUserFromJob: (jobId: string, userId: string) => Promise<{ success: boolean; message: string }>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -75,7 +96,6 @@ interface AppProviderProps {
 
 export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   const [selectedIsland, setSelectedIslandState] = useState<Island>('both');
-  const [userPreference, setUserPreferenceState] = useState<UserPreference>('looking');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   
@@ -179,6 +199,50 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       await StorageService.setUserData(response.user);
     } catch (error) {
       console.error('Registration failed:', error);
+      throw error;
+    }
+  };
+
+  const requestPasswordReset = async (email: string) => {
+    try {
+      const result = await apiService.requestPasswordReset(email);
+      return result;
+    } catch (error) {
+      console.error('Password reset request failed:', error);
+      throw error;
+    }
+  };
+
+  const resetPasswordWithOTP = async (phone: string, otp: string, newPassword: string) => {
+    try {
+      const result = await apiService.resetPasswordWithOTP(phone, otp, newPassword);
+      if (result.success && result.token && result.user) {
+        apiService.setToken(result.token);
+        setUser(result.user);
+        setIsAuthenticated(true);
+        await StorageService.setUserToken(result.token);
+        await StorageService.setUserData(result.user);
+      }
+      return result;
+    } catch (error) {
+      console.error('Password reset failed:', error);
+      throw error;
+    }
+  };
+
+  const loginWithOTP = async (phone: string, otp: string, sessionId: string) => {
+    try {
+      const result = await otpService.verifyOTP(phone, otp, sessionId);
+      if (result.success && result.token && result.user) {
+        apiService.setToken(result.token);
+        setUser(result.user);
+        setIsAuthenticated(true);
+        await StorageService.setUserToken(result.token);
+        await StorageService.setUserData(result.user);
+      }
+      return result;
+    } catch (error) {
+      console.error('OTP login failed:', error);
       throw error;
     }
   };
@@ -312,21 +376,131 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     }
   };
 
+  // Application methods
+  const applyForJob = async (jobId: string, coverMessage: string, proposedPrice?: number) => {
+    try {
+      const result = await apiService.applyForJob(jobId, coverMessage, proposedPrice);
+      return result;
+    } catch (error) {
+      console.error('Job application failed:', error);
+      throw error;
+    }
+  };
+
+  const getJobApplications = async (jobId: string) => {
+    try {
+      const applications = await apiService.getJobApplications(jobId);
+      return applications;
+    } catch (error) {
+      console.error('Failed to fetch job applications:', error);
+      throw error;
+    }
+  };
+
+  const getMyApplications = async () => {
+    try {
+      const applications = await apiService.getMyApplications();
+      return applications;
+    } catch (error) {
+      console.error('Failed to fetch my applications:', error);
+      throw error;
+    }
+  };
+
+  const updateApplicationStatus = async (applicationId: string, status: 'pending' | 'accepted' | 'rejected') => {
+    try {
+      const result = await apiService.updateApplicationStatus(applicationId, status);
+      return result;
+    } catch (error) {
+      console.error('Application status update failed:', error);
+      throw error;
+    }
+  };
+
+  const uploadFile = async (file: any) => {
+    try {
+      const result = await apiService.uploadFile(file);
+      return result;
+    } catch (error) {
+      console.error('File upload failed:', error);
+      throw error;
+    }
+  };
+
+  const updateJobStatus = async (jobId: string, status: 'open' | 'in_progress' | 'completed' | 'cancelled' | 'closed') => {
+    try {
+      const result = await apiService.updateJobStatus(jobId, status);
+      return result;
+    } catch (error) {
+      console.error('Job status update failed:', error);
+      throw error;
+    }
+  };
+
+  const updateServiceStatus = async (serviceId: string, status: 'active' | 'inactive' | 'suspended' | 'archived') => {
+    try {
+      const result = await apiService.updateServiceStatus(serviceId, status);
+      return result;
+    } catch (error) {
+      console.error('Service status update failed:', error);
+      throw error;
+    }
+  };
+
+  // User banning methods
+  const banUser = async (userId: string, reason?: string) => {
+    try {
+      const result = await apiService.banUser(userId, reason);
+      return result;
+    } catch (error) {
+      console.error('User ban failed:', error);
+      throw error;
+    }
+  };
+
+  const unbanUser = async (userId: string) => {
+    try {
+      const result = await apiService.unbanUser(userId);
+      return result;
+    } catch (error) {
+      console.error('User unban failed:', error);
+      throw error;
+    }
+  };
+
+  const banUserFromJob = async (jobId: string, userId: string) => {
+    try {
+      const result = await apiService.banUserFromJob(jobId, userId);
+      return result;
+    } catch (error) {
+      console.error('Job user ban failed:', error);
+      throw error;
+    }
+  };
+
+  const unbanUserFromJob = async (jobId: string, userId: string) => {
+    try {
+      const result = await apiService.unbanUserFromJob(jobId, userId);
+      return result;
+    } catch (error) {
+      console.error('Job user unban failed:', error);
+      throw error;
+    }
+  };
+
   // Load preferences from storage on app start
   useEffect(() => {
     const loadPreferences = async () => {
       const islandPref = await StorageService.getIslandPreference();
-      const userPref = await StorageService.getUserPreference();
       const userToken = await StorageService.getUserToken();
       const userData = await StorageService.getUserData();
 
       setSelectedIslandState(islandPref);
-      setUserPreferenceState(userPref);
       
       if (userToken && userData) {
         apiService.setToken(userToken);
         setIsAuthenticated(true);
-        setUser(userData);
+      setUser(userData);
       }
     };
 
@@ -354,16 +528,9 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     await StorageService.setIslandPreference(island);
   };
 
-  const setUserPreference = async (preference: UserPreference) => {
-    setUserPreferenceState(preference);
-    await StorageService.setUserPreference(preference);
-  };
-
   const value: AppContextType = {
     selectedIsland,
     setSelectedIsland,
-    userPreference,
-    setUserPreference,
     isAuthenticated,
     setIsAuthenticated,
     user,
@@ -386,6 +553,9 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     login,
     register,
     logout,
+    requestPasswordReset,
+    resetPasswordWithOTP,
+    loginWithOTP,
     createJob,
     createService,
     updateUserProfile,
@@ -393,6 +563,17 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     deleteJob,
     updateService,
     deleteService,
+    applyForJob,
+    getJobApplications,
+    getMyApplications,
+    updateApplicationStatus,
+    uploadFile,
+    updateJobStatus,
+    updateServiceStatus,
+    banUser,
+    unbanUser,
+    banUserFromJob,
+    unbanUserFromJob,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

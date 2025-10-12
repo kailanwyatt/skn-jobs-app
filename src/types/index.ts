@@ -113,4 +113,3 @@ export interface Advertisement {
 }
 
 export type Island = 'both' | 'st_kitts' | 'nevis';
-export type UserPreference = 'looking' | 'offering';

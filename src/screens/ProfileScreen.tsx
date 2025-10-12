@@ -27,18 +27,26 @@ interface ProfileScreenProps {
 }
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
-  const { user, userPreference, setUserPreference, logout, isAuthenticated } = useApp();
+  const { user, logout, isAuthenticated, banUser, unbanUser } = useApp();
 
-  // Redirect to AuthScreen if user is not authenticated
-  useEffect(() => {
-    if (!isAuthenticated) {
-      navigation.navigate('Auth');
-    }
-  }, [isAuthenticated, navigation]);
-
-  // Don't render anything if not authenticated
+  // Show login prompt if user is not authenticated
   if (!isAuthenticated) {
-    return null;
+    return (
+      <View style={styles.container}>
+        <View style={styles.loginPrompt}>
+          <Text style={styles.loginPromptTitle}>Welcome to SKN Jobs</Text>
+          <Text style={styles.loginPromptText}>
+            Sign in to access your profile, manage your jobs and services, and connect with the community.
+          </Text>
+          <TouchableOpacity 
+            style={styles.loginButton} 
+            onPress={() => navigation.navigate('Auth')}
+          >
+            <Text style={styles.loginButtonText}>Sign In</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
   }
 
   const handleLogout = async () => {
@@ -75,14 +83,59 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
     navigation.navigate('MyServices');
   };
 
+  const handleMyApplications = () => {
+    navigation.navigate('MyApplications');
+  };
+
+  const handleBanUser = async (userId: string, userName: string) => {
+    Alert.alert(
+      'Ban User',
+      `Are you sure you want to ban ${userName}? This will prevent them from applying to any jobs.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Ban',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await banUser(userId, 'Banned from job application');
+              Alert.alert('Success', 'User banned successfully');
+            } catch (error) {
+              console.error('Error banning user:', error);
+              Alert.alert('Error', 'Failed to ban user');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const handleUnbanUser = async (userId: string, userName: string) => {
+    Alert.alert(
+      'Unban User',
+      `Are you sure you want to unban ${userName}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Unban',
+          onPress: async () => {
+            try {
+              await unbanUser(userId);
+              Alert.alert('Success', 'User unbanned successfully');
+            } catch (error) {
+              console.error('Error unbanning user:', error);
+              Alert.alert('Error', 'Failed to unban user');
+            }
+          }
+        }
+      ]
+    );
+  };
+
   const handleMessages = () => {
     navigation.navigate('Messages');
   };
 
-  const handleSwitchPreference = () => {
-    const newPreference = userPreference === 'looking' ? 'offering' : 'looking';
-    setUserPreference(newPreference);
-  };
 
   if (!user) {
     return (
@@ -103,15 +156,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
         <Text style={styles.userName}>{decodeHtmlEntities(user.display_name || user.first_name || 'User')}</Text>
         <Text style={styles.userPhone}>{user.phone || 'No phone number'}</Text>
         
-        <View style={styles.preferenceContainer}>
-          <Text style={styles.preferenceLabel}>Current Mode:</Text>
-          <TouchableOpacity style={styles.preferenceButton} onPress={handleSwitchPreference}>
-            <Text style={styles.preferenceText}>
-              {userPreference === 'looking' ? 'Looking for Services' : 'Offering Services'}
-            </Text>
-            <Text style={styles.switchText}>Switch</Text>
-          </TouchableOpacity>
-        </View>
       </View>
 
       {/* Quick Stats */}
@@ -142,6 +186,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
           <Text style={styles.menuArrow}>›</Text>
         </TouchableOpacity>
 
+        <TouchableOpacity style={styles.menuItem} onPress={handleMyApplications}>
+          <Text style={styles.menuIcon}>📝</Text>
+          <Text style={styles.menuText}>My Applications</Text>
+          <Text style={styles.menuArrow}>›</Text>
+        </TouchableOpacity>
+
         <TouchableOpacity style={styles.menuItem} onPress={handleMessages}>
           <Text style={styles.menuIcon}>💬</Text>
           <Text style={styles.menuText}>Messages</Text>
@@ -159,6 +209,22 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
           <Text style={styles.menuText}>Settings</Text>
           <Text style={styles.menuArrow}>›</Text>
         </TouchableOpacity>
+
+        {/* Admin Actions */}
+        {user.roles && user.roles.includes('administrator') && (
+          <>
+            <TouchableOpacity style={styles.menuItem} onPress={() => handleBanUser('1', 'Test User')}>
+              <Text style={styles.menuIcon}>🚫</Text>
+              <Text style={styles.menuText}>Ban User</Text>
+              <Text style={styles.menuArrow}>›</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.menuItem} onPress={() => handleUnbanUser('1', 'Test User')}>
+              <Text style={styles.menuIcon}>✅</Text>
+              <Text style={styles.menuText}>Unban User</Text>
+              <Text style={styles.menuArrow}>›</Text>
+            </TouchableOpacity>
+          </>
+        )}
       </View>
 
       {/* Account Actions */}
@@ -199,33 +265,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#e8f5e8',
     marginBottom: 16,
-  },
-  preferenceContainer: {
-    alignItems: 'center',
-  },
-  preferenceLabel: {
-    fontSize: 14,
-    color: '#e8f5e8',
-    marginBottom: 8,
-  },
-  preferenceButton: {
-    backgroundColor: '#fff',
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  preferenceText: {
-    color: '#2E7D32',
-    fontSize: 14,
-    fontWeight: '500',
-    marginRight: 8,
-  },
-  switchText: {
-    color: '#2E7D32',
-    fontSize: 12,
-    fontWeight: '600',
   },
   statsContainer: {
     flexDirection: 'row',
@@ -311,5 +350,36 @@ const styles = StyleSheet.create({
     color: '#666',
     textAlign: 'center',
     marginTop: 40,
+  },
+  loginPrompt: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 40,
+  },
+  loginPromptTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  loginPromptText: {
+    fontSize: 16,
+    color: '#666',
+    textAlign: 'center',
+    lineHeight: 24,
+    marginBottom: 32,
+  },
+  loginButton: {
+    backgroundColor: '#2E7D32',
+    borderRadius: 8,
+    paddingHorizontal: 32,
+    paddingVertical: 16,
+  },
+  loginButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });

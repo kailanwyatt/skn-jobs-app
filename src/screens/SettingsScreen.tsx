@@ -16,16 +16,12 @@ interface SettingsScreenProps {
 }
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) => {
-  const { userPreference, setUserPreference, selectedIsland, setSelectedIsland } = useApp();
+  const { selectedIsland, setSelectedIsland } = useApp();
 
   const handleBack = () => {
     navigation.goBack();
   };
 
-  const handlePreferenceChange = () => {
-    const newPreference = userPreference === 'looking' ? 'offering' : 'looking';
-    setUserPreference(newPreference);
-  };
 
   const handleIslandChange = () => {
     const newIsland = selectedIsland === 'both' ? 'st_kitts' : selectedIsland === 'st_kitts' ? 'nevis' : 'both';
@@ -103,20 +99,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Preferences</Text>
         
-        <View style={styles.settingItem}>
-          <View style={styles.settingInfo}>
-            <Ionicons name="person-outline" size={24} color="#666" />
-            <View style={styles.settingText}>
-              <Text style={styles.settingLabel}>Service Mode</Text>
-              <Text style={styles.settingDescription}>
-                {userPreference === 'looking' ? 'Looking for Services' : 'Offering Services'}
-              </Text>
-            </View>
-          </View>
-          <TouchableOpacity onPress={handlePreferenceChange} style={styles.switchButton}>
-            <Text style={styles.switchText}>Switch</Text>
-          </TouchableOpacity>
-        </View>
 
         <View style={styles.settingItem}>
           <View style={styles.settingInfo}>

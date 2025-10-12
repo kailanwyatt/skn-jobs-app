@@ -7,6 +7,7 @@ import {
   ScrollView,
   Image,
   Dimensions,
+  Alert,
 } from 'react-native';
 import { useApp } from '../contexts/AppContext';
 
@@ -22,7 +23,7 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
   route 
 }) => {
   const { serviceId } = route.params;
-  const { userPreference, services, users } = useApp();
+  const { services, users, banUser, banUserFromJob } = useApp();
 
   const service = services.find(s => s.id.toString() === serviceId.toString());
   
@@ -48,6 +49,52 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
     });
   };
 
+  const handleBanUser = async (userId: string, userName: string) => {
+    Alert.alert(
+      'Ban User',
+      `Are you sure you want to ban ${userName}? This will prevent them from applying to any jobs.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Ban',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await banUser(userId, 'Banned from job application');
+              Alert.alert('Success', 'User banned successfully');
+            } catch (error) {
+              console.error('Error banning user:', error);
+              Alert.alert('Error', 'Failed to ban user');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const handleBanUserFromJob = async (jobId: string, userId: string, userName: string) => {
+    Alert.alert(
+      'Ban User from Job',
+      `Are you sure you want to ban ${userName} from this specific job?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Ban',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await banUserFromJob(jobId, userId);
+              Alert.alert('Success', 'User banned from this job');
+            } catch (error) {
+              console.error('Error banning user from job:', error);
+              Alert.alert('Error', 'Failed to ban user from job');
+            }
+          }
+        }
+      ]
+    );
+  };
+
   return (
     <ScrollView style={styles.container}>
       {/* Header Image */}
@@ -63,7 +110,7 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
           <View style={styles.metaItem}>
             <Text style={styles.metaLabel}>Price</Text>
             <Text style={styles.price}>
-              ${service.price} {service.priceType === 'hourly' ? '/hour' : ''}
+              ${service.price} {service.price_type === 'hourly' ? '/hour' : ''}
             </Text>
           </View>
           <View style={styles.metaItem}>
@@ -86,17 +133,17 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
           <Text style={styles.sectionTitle}>Service Provider</Text>
           <TouchableOpacity style={styles.providerCard} onPress={handleViewProfile}>
             <Image 
-              source={{ uri: service.provider.profilePhoto }} 
+              source={{ uri: service.provider.avatar }} 
               style={styles.providerImage} 
             />
             <View style={styles.providerInfo}>
               <Text style={styles.providerName}>{service.provider.name}</Text>
               <Text style={styles.providerBio} numberOfLines={2}>
-                {service.provider.bio}
+                {service.provider.bio || 'No bio available'}
               </Text>
               <View style={styles.providerStats}>
                 <Text style={styles.providerJobs}>
-                  {service.provider.totalJobs} jobs completed
+                  {service.provider.total_jobs || 0} jobs completed
                 </Text>
               </View>
             </View>
@@ -128,6 +175,7 @@ export const ServiceDetailsScreen: React.FC<ServiceDetailsScreenProps> = ({
             <Text style={styles.profileButtonText}>View Profile</Text>
           </TouchableOpacity>
         </View>
+
       </View>
     </ScrollView>
   );
@@ -267,6 +315,35 @@ const styles = StyleSheet.create({
   },
   profileButtonText: {
     color: '#2E7D32',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  banActions: {
+    marginTop: 16,
+    flexDirection: 'row',
+    gap: 8,
+  },
+  banButton: {
+    flex: 1,
+    backgroundColor: '#ff9800',
+    borderRadius: 8,
+    padding: 16,
+    alignItems: 'center',
+  },
+  banButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  globalBanButton: {
+    flex: 1,
+    backgroundColor: '#9c27b0',
+    borderRadius: 8,
+    padding: 16,
+    alignItems: 'center',
+  },
+  globalBanButtonText: {
+    color: '#fff',
     fontSize: 16,
     fontWeight: '600',
   },

@@ -28,7 +28,7 @@ interface MyServicesScreenProps {
 }
 
 export const MyServicesScreen: React.FC<MyServicesScreenProps> = ({ navigation }) => {
-  const { services, user, updateService, deleteService } = useApp();
+  const { services, user, updateService, deleteService, banUser, banUserFromJob } = useApp();
 
   const handleBack = () => {
     navigation.goBack();
@@ -78,6 +78,52 @@ export const MyServicesScreen: React.FC<MyServicesScreenProps> = ({ navigation }
     );
   };
 
+  const handleBanUser = async (userId: string, userName: string) => {
+    Alert.alert(
+      'Ban User',
+      `Are you sure you want to ban ${userName}? This will prevent them from applying to any jobs.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Ban',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await banUser(userId, 'Banned from job application');
+              Alert.alert('Success', 'User banned successfully');
+            } catch (error) {
+              console.error('Error banning user:', error);
+              Alert.alert('Error', 'Failed to ban user');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const handleBanUserFromJob = async (jobId: string, userId: string, userName: string) => {
+    Alert.alert(
+      'Ban User from Job',
+      `Are you sure you want to ban ${userName} from this specific job?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Ban',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await banUserFromJob(jobId, userId);
+              Alert.alert('Success', 'User banned from this job');
+            } catch (error) {
+              console.error('Error banning user from job:', error);
+              Alert.alert('Error', 'Failed to ban user from job');
+            }
+          }
+        }
+      ]
+    );
+  };
+
   // Filter services created by current user
   const myServices = services.filter(service => service.provider?.id === user?.id);
 
@@ -103,6 +149,23 @@ export const MyServicesScreen: React.FC<MyServicesScreenProps> = ({ navigation }
           >
             <Ionicons name="trash-outline" size={16} color="#ff4444" />
           </TouchableOpacity>
+          {/* Ban User Actions (for administrators) */}
+          {user && user.roles && user.roles.includes('administrator') && (
+            <>
+              <TouchableOpacity 
+                style={styles.actionButton} 
+                onPress={() => handleBanUserFromJob(item.id.toString(), item.provider.id.toString(), item.provider.name)}
+              >
+                <Ionicons name="ban" size={16} color="#ff9800" />
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.actionButton} 
+                onPress={() => handleBanUser(item.provider.id.toString(), item.provider.name)}
+              >
+                <Ionicons name="shield" size={16} color="#9c27b0" />
+              </TouchableOpacity>
+            </>
+          )}
         </View>
       </View>
       

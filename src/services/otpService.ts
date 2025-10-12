@@ -1,4 +1,5 @@
 import { apiService } from './apiService';
+import { API_ENDPOINTS } from '../config/api';
 
 export interface OTPVerificationResult {
   success: boolean;
@@ -30,7 +31,7 @@ class OTPService {
     try {
       console.log('OTPService: Sending OTP to', phoneNumber);
       
-      const response = await apiService.request<any>('/auth/send-otp', {
+      const response = await apiService.request<any>(API_ENDPOINTS.AUTH.SEND_OTP, {
         method: 'POST',
         body: JSON.stringify({ phone: phoneNumber }),
       });
@@ -64,15 +65,25 @@ class OTPService {
   async verifyOTP(phoneNumber: string, otpCode: string, sessionId?: string): Promise<OTPVerificationResult> {
     try {
       console.log('OTPService: Verifying OTP for', phoneNumber);
+      console.log('OTPService: SessionId:', sessionId);
+      console.log('OTPService: OTP Code:', otpCode);
       
-      const response = await apiService.request<any>('/auth/verify-otp', {
-        method: 'POST',
-        body: JSON.stringify({ 
-          phone: phoneNumber, 
-          otp: otpCode,
-          session_id: sessionId 
-        }),
-      });
+      const requestBody: any = { 
+        phone: phoneNumber, 
+        otp: otpCode
+      };
+      
+      // Add session_id if provided
+      if (sessionId) {
+        requestBody.session_id = sessionId;
+      }
+      
+      console.log('OTPService: Request body:', requestBody);
+      
+        const response = await apiService.request<any>(API_ENDPOINTS.AUTH.VERIFY_OTP, {
+          method: 'POST',
+          body: JSON.stringify(requestBody),
+        });
 
       if (response.success) {
         console.log('OTPService: OTP verified successfully');
@@ -91,9 +102,23 @@ class OTPService {
       }
     } catch (error) {
       console.error('OTPService: Error verifying OTP:', error);
+      
+      // Try to extract more specific error information
+      let errorMessage = 'Network error. Please check your connection and try again.';
+      
+      if (error instanceof Error) {
+        if (error.message.includes('500')) {
+          errorMessage = 'Server error. Please try again or contact support.';
+        } else if (error.message.includes('400')) {
+          errorMessage = 'Invalid OTP code. Please check and try again.';
+        } else if (error.message.includes('404')) {
+          errorMessage = 'OTP verification service not available.';
+        }
+      }
+      
       return {
         success: false,
-        message: 'Network error. Please check your connection and try again.'
+        message: errorMessage
       };
     }
   }

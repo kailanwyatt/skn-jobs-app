@@ -12,7 +12,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
-import { UserPreference } from '../types';
 import { IslandToggle } from '../components/IslandToggle';
 import { SearchSection } from '../components/SearchSection';
 import { Header } from '../components/Header';
@@ -34,7 +33,6 @@ interface ServicesScreenProps {
 
 export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) => {
   const { selectedIsland, services, jobs, loading } = useApp();
-  const [userPreference, setUserPreference] = useState<UserPreference>('offering');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
@@ -48,7 +46,7 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
     return job.location === selectedIsland || job.location === 'both';
   });
 
-  const items = userPreference === 'looking' ? filteredJobs : filteredServices;
+  const items = [...filteredJobs, ...filteredServices];
   const totalPages = Math.ceil(items.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
@@ -94,53 +92,16 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
         navigation={navigation}
         showGoBack={true}
         userName="There"
-        title={userPreference === 'looking' ? 'Job Requests' : 'Available Services'}
+        title="Jobs and Services"
       />
 
       {/* Search Section */}
       <SearchSection 
         navigation={navigation} 
-        placeholder={`Find ${userPreference === 'looking' ? 'jobs' : 'services'}...`}
-        prompt={`${userPreference === 'looking' ? 'Looking for' : 'Offering'} ${userPreference === 'looking' ? 'jobs' : 'services'}`}
+        placeholder="Find jobs and services..."
+        prompt="Browse jobs and services"
       />
 
-      {/* Looking/Offering Toggle */}
-      <View style={styles.preferenceContainer}>
-        <View style={styles.toggleContainer}>
-          <TouchableOpacity
-            style={[
-              styles.toggleButton,
-              userPreference === 'looking' && styles.activeToggle,
-            ]}
-            onPress={() => setUserPreference('looking')}
-          >
-            <Text
-              style={[
-                styles.toggleText,
-                userPreference === 'looking' && styles.activeText,
-              ]}
-            >
-              Looking for
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.toggleButton,
-              userPreference === 'offering' && styles.activeToggle,
-            ]}
-            onPress={() => setUserPreference('offering')}
-          >
-            <Text
-              style={[
-                styles.toggleText,
-                userPreference === 'offering' && styles.activeText,
-              ]}
-            >
-              Offering
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
 
       {/* Quick Actions */}
       <View style={styles.section}>
@@ -176,7 +137,7 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>
-            {userPreference === 'looking' ? 'Recent Job Requests' : 'Available Services'}
+            Jobs and Services
           </Text>
           <TouchableOpacity>
             <Text style={styles.viewAllText}>View all</Text>
@@ -187,7 +148,8 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
             key={item.id}
             style={styles.itemCard}
             onPress={() => {
-              if (userPreference === 'looking') {
+              // Check if it's a job or service based on properties
+              if ('budget' in item) {
                 navigation.navigate('JobDetails', { 
                   jobId: item.id,
                   jobTitle: item.title 
@@ -205,7 +167,7 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
               <Text style={styles.itemDescription} numberOfLines={2}>{decodeHtmlEntities(item.description)}</Text>
               <View style={styles.itemMeta}>
                 <Text style={styles.itemPrice}>
-                  {userPreference === 'looking' 
+                  {'budget' in item 
                     ? `Budget: $${(item as any).budget}` 
                     : `From $${(item as any).price}`
                   }
@@ -219,9 +181,9 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
                 <Text style={styles.itemDate}>
                   {new Date((item as any).created_at).toLocaleDateString()}
                 </Text>
-                {userPreference === 'looking' && (
+                {'budget' in item && (
                   <View style={styles.applicationsBadge}>
-                    <Text style={styles.applicationsText}>{(item as any).applications_count} applications</Text>
+                    <Text style={styles.applicationsText}>{(item as any).applications_count || 0} applications</Text>
                   </View>
                 )}
               </View>

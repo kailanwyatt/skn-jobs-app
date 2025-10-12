@@ -11,6 +11,7 @@ import {
   ScrollView,
   ActivityIndicator,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { otpService, SendOTPResult } from '../services/otpService';
 import { useApp } from '../contexts/AppContext';
@@ -20,7 +21,12 @@ interface OTPVerificationScreenProps {
   route: {
     params: {
       phoneNumber: string;
-      isRegistration: boolean;
+      isRegistration?: boolean;
+      isPasswordReset?: boolean;
+      isLogin?: boolean;
+      email?: string;
+      newPassword?: string;
+      sessionId?: string;
       userData?: {
         name: string;
         email: string;
@@ -35,47 +41,36 @@ export const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
   navigation, 
   route 
 }) => {
-  const { phoneNumber, isRegistration, userData } = route.params;
-  const { register } = useApp();
+  const { phoneNumber, isRegistration, isPasswordReset, isLogin, email, newPassword, sessionId: initialSessionId, userData } = route.params;
+  const { register, resetPasswordWithOTP, loginWithOTP } = useApp();
   const [otpCode, setOtpCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
   const [countdown, setCountdown] = useState(0);
-  const [sessionId, setSessionId] = useState<string | undefined>();
+  const [sessionId, setSessionId] = useState<string | undefined>(initialSessionId);
   const [error, setError] = useState('');
-  
-  const otpInputRef = useRef<TextInput>(null);
-  const countdownRef = useRef<NodeJS.Timeout | null>(null);
+  const [otpSent, setOtpSent] = useState(false);
+  const inputRefs = useRef<TextInput[]>([]);
 
   useEffect(() => {
-    // Start countdown timer
-    startCountdown();
-    
-    // Focus OTP input
-    setTimeout(() => {
-      otpInputRef.current?.focus();
-    }, 500);
+    if (initialSessionId) {
+      setSessionId(initialSessionId);
+      setOtpSent(true);
+      startCountdown();
+    }
+  }, [initialSessionId]);
 
-    return () => {
-      if (countdownRef.current) {
-        clearInterval(countdownRef.current);
-      }
-    };
-  }, []);
+  useEffect(() => {
+    if (countdown > 0) {
+      const timer = setTimeout(() => {
+        setCountdown(countdown - 1);
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [countdown]);
 
   const startCountdown = () => {
     setCountdown(60);
-    countdownRef.current = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          if (countdownRef.current) {
-            clearInterval(countdownRef.current);
-          }
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
   };
 
   const handleVerifyOTP = async () => {
@@ -84,13 +79,46 @@ export const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
       return;
     }
 
+    if (isPasswordReset) {
+      if (!newPassword || !newPassword.trim()) {
+        setError('New password is required');
+        return;
+      }
+      if (newPassword.length < 6) {
+        setError('Password must be at least 6 characters long');
+        return;
+      }
+    }
+
     setLoading(true);
     setError('');
 
     try {
-      const result = await otpService.verifyOTP(phoneNumber, otpCode, sessionId);
-      
-      if (result.success) {
+      if (isPasswordReset) {
+        // Handle password reset with OTP
+        const result = await resetPasswordWithOTP(phoneNumber, otpCode, newPassword!);
+        
+        if (result.success) {
+          Alert.alert(
+            'Password Reset Successful',
+            'Your password has been reset and you are now logged in.',
+            [
+              { text: 'OK', onPress: () => {
+                // Check if user came from a submission and complete it
+                navigation.navigate('MainTabs');
+              }}
+            ]
+          );
+        } else {
+          setError(result.message);
+        }
+      } else {
+        // Handle registration verification
+        if (!sessionId) {
+          setError('Session expired. Please request a new OTP.');
+          return;
+        }
+        
         if (isRegistration && userData) {
           // Complete registration with verified phone
           const registrationData = {
@@ -112,16 +140,31 @@ export const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
             console.error('Registration failed:', registrationError);
             setError('Registration failed. Please try again.');
           }
+        } else if (isLogin) {
+          // Phone-based login - user already exists
+          const result = await loginWithOTP(phoneNumber, otpCode, sessionId);
+          if (result.success) {
+            Alert.alert(
+              'Login Successful!',
+              'Your phone number has been verified.',
+              [{ text: 'OK', onPress: () => navigation.navigate('MainTabs') }]
+            );
+          } else {
+            setError(result.message);
+          }
         } else {
           // Login with verified phone - user already exists
-          Alert.alert(
-            'Login Successful!',
-            'Your phone number has been verified.',
-            [{ text: 'OK', onPress: () => navigation.navigate('MainTabs') }]
-          );
+          const result = await loginWithOTP(phoneNumber, otpCode, sessionId);
+          if (result.success) {
+            Alert.alert(
+              'Login Successful!',
+              'Your phone number has been verified.',
+              [{ text: 'OK', onPress: () => navigation.navigate('MainTabs') }]
+            );
+          } else {
+            setError(result.message);
+          }
         }
-      } else {
-        setError(result.message);
       }
     } catch (error) {
       console.error('OTP verification error:', error);
@@ -141,12 +184,12 @@ export const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
     setError('');
 
     try {
-      const result = await otpService.resendOTP(phoneNumber, sessionId);
-      
+      const result = await otpService.sendOTP(phoneNumber);
       if (result.success) {
         setSessionId(result.sessionId);
+        setOtpSent(true);
         startCountdown();
-        Alert.alert('OTP Sent', 'A new verification code has been sent to your phone.');
+        Alert.alert('Success', 'OTP sent successfully');
       } else {
         setError(result.message);
       }
@@ -159,108 +202,131 @@ export const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
   };
 
   const handleChangePhone = () => {
-    navigation.goBack();
+    navigation.navigate('Auth');
   };
 
-  const formatDisplayPhone = otpService.formatPhoneNumber(phoneNumber);
+  const getHeaderTitle = () => {
+    if (isPasswordReset) return 'Reset Password';
+    if (isRegistration) return 'Verify Phone';
+    if (isLogin) return 'Login with Phone';
+    return 'Verify Phone';
+  };
+
+  const getHeaderSubtitle = () => {
+    if (isPasswordReset) return 'Enter the OTP sent to your phone to reset your password';
+    if (isRegistration) return 'We sent a verification code to your phone number';
+    if (isLogin) return 'Enter the OTP sent to your phone to login';
+    return 'We sent a verification code to your phone number';
+  };
+
+  const getVerifyButtonText = () => {
+    if (isPasswordReset) return 'Reset Password';
+    if (isRegistration) return 'Create Account';
+    if (isLogin) return 'Login';
+    return 'Verify';
+  };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
-        <View style={styles.header}>
-          <TouchableOpacity 
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
-            <Ionicons name="arrow-back" size={24} color="#333" />
-          </TouchableOpacity>
-          
-          <View style={styles.headerContent}>
-            <Text style={styles.title}>Verify Phone Number</Text>
-            <Text style={styles.subtitle}>
-              We sent a 6-digit code to
-            </Text>
-            <Text style={styles.phoneNumber}>{formatDisplayPhone}</Text>
-          </View>
-        </View>
-
-        <View style={styles.form}>
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Enter Verification Code</Text>
-            <TextInput
-              ref={otpInputRef}
-              style={styles.otpInput}
-              placeholder="000000"
-              value={otpCode}
-              onChangeText={(text) => {
-                setOtpCode(text.replace(/\D/g, '').slice(0, 6));
-                setError('');
-              }}
-              keyboardType="numeric"
-              maxLength={6}
-              textAlign="center"
-              autoFocus
-            />
-            {error ? (
-              <Text style={styles.errorText}>{error}</Text>
-            ) : null}
-          </View>
-
-          <TouchableOpacity
-            style={[styles.verifyButton, loading && styles.disabledButton]}
-            onPress={handleVerifyOTP}
-            disabled={loading || otpCode.length !== 6}
-          >
-            {loading ? (
-              <ActivityIndicator color="#fff" size="small" />
-            ) : (
-              <Text style={styles.verifyButtonText}>Verify Code</Text>
-            )}
-          </TouchableOpacity>
-
-          <View style={styles.resendContainer}>
-            <Text style={styles.resendText}>Didn't receive the code?</Text>
-            <TouchableOpacity
-              style={styles.resendButton}
-              onPress={handleResendOTP}
-              disabled={resendLoading || countdown > 0}
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <KeyboardAvoidingView
+        style={styles.keyboardContainer}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView contentContainerStyle={styles.scrollContainer}>
+          {/* Header */}
+          <View style={styles.header}>
+            <TouchableOpacity 
+              style={styles.backButton}
+              onPress={() => navigation.navigate('Auth')}
             >
-              {resendLoading ? (
-                <ActivityIndicator color="#FF6B35" size="small" />
+              <Ionicons name="arrow-back" size={24} color="#333" />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>{getHeaderTitle()}</Text>
+            <View style={{ width: 24 }} />
+          </View>
+
+          {/* Content */}
+          <View style={styles.content}>
+            <View style={styles.iconContainer}>
+              <Ionicons 
+                name={isPasswordReset ? "key-outline" : "phone-portrait-outline"} 
+                size={48} 
+                color="#2E7D32" 
+              />
+            </View>
+
+            <Text style={styles.title}>{getHeaderTitle()}</Text>
+            <Text style={styles.subtitle}>{getHeaderSubtitle()}</Text>
+
+            <Text style={styles.phoneNumber}>+1 {phoneNumber}</Text>
+
+            {/* OTP Input */}
+            <View style={styles.otpContainer}>
+              <TextInput
+                style={styles.otpInput}
+                placeholder="000000"
+                value={otpCode}
+                onChangeText={setOtpCode}
+                keyboardType="numeric"
+                maxLength={6}
+                autoFocus
+                ref={(ref) => {
+                  if (ref) inputRefs.current[0] = ref;
+                }}
+              />
+            </View>
+
+            {/* Error Message */}
+            {error ? (
+              <View style={styles.errorContainer}>
+                <Text style={styles.errorText}>{error}</Text>
+              </View>
+            ) : null}
+
+            {/* Verify Button */}
+            <TouchableOpacity
+              style={[styles.verifyButton, loading && styles.verifyButtonDisabled]}
+              onPress={handleVerifyOTP}
+              disabled={loading}
+            >
+              {loading ? (
+                <ActivityIndicator size="small" color="#fff" />
               ) : (
-                <Text style={[
-                  styles.resendButtonText,
-                  countdown > 0 && styles.resendButtonDisabled
-                ]}>
-                  {countdown > 0 ? `Resend in ${countdown}s` : 'Resend Code'}
-                </Text>
+                <Text style={styles.verifyButtonText}>{getVerifyButtonText()}</Text>
               )}
             </TouchableOpacity>
-          </View>
 
-          <TouchableOpacity
-            style={styles.changePhoneButton}
-            onPress={handleChangePhone}
-          >
-            <Text style={styles.changePhoneText}>Change Phone Number</Text>
-          </TouchableOpacity>
-        </View>
+            {/* Resend OTP */}
+            <View style={styles.resendContainer}>
+              <Text style={styles.resendText}>Didn't receive the code? </Text>
+              <TouchableOpacity
+                onPress={handleResendOTP}
+                disabled={resendLoading || countdown > 0}
+              >
+                {resendLoading ? (
+                  <ActivityIndicator size="small" color="#2E7D32" />
+                ) : (
+                  <Text style={[
+                    styles.resendButton,
+                    (countdown > 0) && styles.resendButtonDisabled
+                  ]}>
+                    {countdown > 0 ? `Resend in ${countdown}s` : 'Resend'}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
 
-        <View style={styles.infoContainer}>
-          <View style={styles.infoItem}>
-            <Ionicons name="shield-checkmark" size={20} color="#2E7D32" />
-            <Text style={styles.infoText}>Your phone number is secure</Text>
+            {/* Change Phone Number */}
+            <TouchableOpacity
+              style={styles.changePhoneButton}
+              onPress={handleChangePhone}
+            >
+              <Text style={styles.changePhoneText}>Change Phone Number</Text>
+            </TouchableOpacity>
           </View>
-          <View style={styles.infoItem}>
-            <Ionicons name="time" size={20} color="#666" />
-            <Text style={styles.infoText}>Code expires in 10 minutes</Text>
-          </View>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 
@@ -269,87 +335,106 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f8f9fa',
   },
+  keyboardContainer: {
+    flex: 1,
+  },
   scrollContainer: {
     flexGrow: 1,
-    padding: 20,
   },
   header: {
-    marginBottom: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 10,
+    paddingBottom: 20,
+    paddingHorizontal: 20,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
   },
   backButton: {
     alignSelf: 'flex-start',
     marginBottom: 20,
-    padding: 8,
+    marginTop: 10,
+    padding: 12,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
   },
-  headerContent: {
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#333',
+  },
+  content: {
+    flex: 1,
+    padding: 20,
     alignItems: 'center',
   },
+  iconContainer: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: '#f0f8f0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 24,
+  },
   title: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: 'bold',
     color: '#333',
     marginBottom: 8,
+    textAlign: 'center',
   },
   subtitle: {
     fontSize: 16,
     color: '#666',
     textAlign: 'center',
-    marginBottom: 4,
+    lineHeight: 24,
+    marginBottom: 24,
   },
   phoneNumber: {
     fontSize: 18,
     fontWeight: '600',
     color: '#2E7D32',
-    textAlign: 'center',
+    marginBottom: 32,
   },
-  form: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 24,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 5,
-    marginBottom: 20,
-  },
-  inputContainer: {
+  otpContainer: {
     marginBottom: 24,
   },
-  label: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 12,
-    textAlign: 'center',
-  },
   otpInput: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    textAlign: 'center',
     borderWidth: 2,
-    borderColor: '#ddd',
+    borderColor: '#e0e0e0',
     borderRadius: 12,
     padding: 16,
-    fontSize: 24,
-    fontWeight: '600',
-    backgroundColor: '#f9f9f9',
-    letterSpacing: 8,
+    width: 200,
+    backgroundColor: '#fff',
+  },
+  errorContainer: {
+    marginBottom: 16,
   },
   errorText: {
-    color: '#e74c3c',
+    color: '#ff4444',
     fontSize: 14,
     textAlign: 'center',
-    marginTop: 8,
   },
   verifyButton: {
     backgroundColor: '#2E7D32',
     borderRadius: 12,
     padding: 16,
+    width: '100%',
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 24,
   },
-  disabledButton: {
+  verifyButtonDisabled: {
     backgroundColor: '#ccc',
   },
   verifyButtonText: {
@@ -358,47 +443,28 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   resendContainer: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 24,
   },
   resendText: {
     fontSize: 14,
     color: '#666',
-    marginBottom: 8,
   },
   resendButton: {
-    padding: 8,
-  },
-  resendButtonText: {
-    color: '#FF6B35',
-    fontSize: 16,
+    fontSize: 14,
+    color: '#2E7D32',
     fontWeight: '600',
   },
   resendButtonDisabled: {
     color: '#ccc',
   },
   changePhoneButton: {
-    alignItems: 'center',
-    padding: 8,
+    padding: 12,
   },
   changePhoneText: {
-    color: '#666',
     fontSize: 14,
+    color: '#666',
     textDecorationLine: 'underline',
-  },
-  infoContainer: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-  },
-  infoItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  infoText: {
-    fontSize: 14,
-    color: '#666',
-    marginLeft: 12,
   },
 });

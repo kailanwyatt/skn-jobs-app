@@ -33,6 +33,9 @@ import { WorkersScreen } from './src/screens/WorkersScreen';
 import { MessagesScreen } from './src/screens/MessagesScreen';
 import { ChatScreen } from './src/screens/ChatScreen';
 import { SearchResultsScreen } from './src/screens/SearchResultsScreen';
+import { ApplyJobScreen } from './src/screens/ApplyJobScreen';
+import { ApplicationsScreen } from './src/screens/ApplicationsScreen';
+import { MyApplicationsScreen } from './src/screens/MyApplicationsScreen';
 
 // Components
 import { IslandToggle } from './src/components/IslandToggle';
@@ -160,7 +163,7 @@ const AppNavigator = () => {
 
   return (
     <Stack.Navigator
-      initialRouteName={(!isAuthenticated || !user) && !(ENV.IS_DEV && ENV.ENABLE_DEV_BYPASS) ? "Auth" : "MainTabs"}
+      initialRouteName="MainTabs"
       screenOptions={{
         headerStyle: {
           backgroundColor: '#2E7D32',
@@ -297,6 +300,27 @@ const AppNavigator = () => {
       <Stack.Screen
         name="OTPVerification"
         component={OTPVerificationScreen as any}
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="ApplyJob"
+        component={ApplyJobScreen as any}
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="Applications"
+        component={ApplicationsScreen as any}
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="MyApplications"
+        component={MyApplicationsScreen as any}
         options={{
           headerShown: false,
         }}

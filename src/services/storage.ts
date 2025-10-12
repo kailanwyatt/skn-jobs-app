@@ -1,9 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Island, UserPreference } from '../types';
+import { Island } from '../types';
 
 const STORAGE_KEYS = {
   ISLAND_PREFERENCE: 'island_preference',
-  USER_PREFERENCE: 'user_preference',
   USER_TOKEN: 'user_token',
   USER_DATA: 'user_data',
 } as const;
@@ -28,24 +27,6 @@ export const StorageService = {
     }
   },
 
-  // User preference (looking/offering)
-  async getUserPreference(): Promise<UserPreference> {
-    try {
-      const preference = await AsyncStorage.getItem(STORAGE_KEYS.USER_PREFERENCE);
-      return (preference as UserPreference) || 'looking';
-    } catch (error) {
-      console.error('Error getting user preference:', error);
-      return 'looking';
-    }
-  },
-
-  async setUserPreference(preference: UserPreference): Promise<void> {
-    try {
-      await AsyncStorage.setItem(STORAGE_KEYS.USER_PREFERENCE, preference);
-    } catch (error) {
-      console.error('Error setting user preference:', error);
-    }
-  },
 
   // User authentication
   async getUserToken(): Promise<string | null> {
@@ -113,10 +94,7 @@ export const StorageService = {
   // Clear all preferences
   async clearAllPreferences(): Promise<void> {
     try {
-      await AsyncStorage.multiRemove([
-        STORAGE_KEYS.ISLAND_PREFERENCE,
-        STORAGE_KEYS.USER_PREFERENCE,
-      ]);
+      await AsyncStorage.removeItem(STORAGE_KEYS.ISLAND_PREFERENCE);
     } catch (error) {
       console.error('Error clearing preferences:', error);
     }

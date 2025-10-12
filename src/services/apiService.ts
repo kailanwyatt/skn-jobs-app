@@ -1,5 +1,5 @@
 import { User, Service, Job, Category } from '../types';
-import { getCurrentApiConfig } from '../config/api';
+import { getCurrentApiConfig, API_ENDPOINTS } from '../config/api';
 
 const API_BASE_URL = getCurrentApiConfig().BASE_URL;
 
@@ -60,6 +60,7 @@ class ApiService {
 
       return await response.json();
     } catch (error) {
+      console.trace('API Request faile Trace:' + error);
       console.error('API Request failed:', error);
       throw error;
     }
@@ -67,7 +68,7 @@ class ApiService {
 
   // Authentication endpoints
   async login(email: string, password: string): Promise<{ token: string; user: User }> {
-    const response = await this.request<any>('/auth/login', {
+    const response = await this.request<any>(API_ENDPOINTS.AUTH.LOGIN, {
       method: 'POST',
       body: JSON.stringify({ username: email, password }),
     });
@@ -90,7 +91,7 @@ class ApiService {
     location: string;
     phone_verified?: boolean;
   }): Promise<{ token: string; user: User }> {
-    const response = await this.request<any>('/auth/register', {
+    const response = await this.request<any>(API_ENDPOINTS.AUTH.REGISTER, {
       method: 'POST',
       body: JSON.stringify({
         username: userData.email,
@@ -112,6 +113,45 @@ class ApiService {
       };
     }
     throw new Error(response.message || 'Registration failed');
+  }
+
+  // Password reset endpoints
+  async requestPasswordReset(email: string): Promise<{ success: boolean; message: string }> {
+    const response = await this.request<any>('/auth/request-password-reset', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+    
+    return {
+      success: response.success || false,
+      message: response.message || 'Password reset request processed'
+    };
+  }
+
+  async resetPasswordWithOTP(phone: string, otp: string, newPassword: string): Promise<{ success: boolean; token?: string; user?: User; message: string }> {
+    const response = await this.request<any>('/auth/reset-password-otp', {
+      method: 'POST',
+      body: JSON.stringify({ 
+        phone, 
+        otp, 
+        new_password: newPassword 
+      }),
+    });
+    
+    if (response.success) {
+      this.setToken(response.token);
+      return {
+        success: true,
+        token: response.token,
+        user: response.user,
+        message: response.message || 'Password reset successfully'
+      };
+    }
+    
+    return {
+      success: false,
+      message: response.message || 'Password reset failed'
+    };
   }
 
   // User/Worker endpoints
@@ -151,7 +191,7 @@ class ApiService {
   }
 
   async updateUserProfile(userData: Partial<User>): Promise<User> {
-    const response = await this.request<any>('/profile', {
+    const response = await this.request<any>(API_ENDPOINTS.PROFILE.UPDATE, {
       method: 'PUT',
       body: JSON.stringify(userData),
     });
@@ -181,7 +221,7 @@ class ApiService {
     if (params?.per_page) queryParams.append('per_page', params.per_page.toString());
 
     const queryString = queryParams.toString();
-    const endpoint = queryString ? `/services?${queryString}` : '/services';
+    const endpoint = queryString ? `${API_ENDPOINTS.SERVICES.LIST}?${queryString}` : API_ENDPOINTS.SERVICES.LIST;
     
     const response = await this.request<any>(endpoint);
     return response.success ? response.data : [];
@@ -204,7 +244,7 @@ class ApiService {
     price_type?: string;
     images?: string[];
   }): Promise<{ success: boolean; service: Service; message: string }> {
-    const response = await this.request<any>('/services', {
+    const response = await this.request<any>(API_ENDPOINTS.SERVICES.CREATE, {
       method: 'POST',
       body: JSON.stringify({
         title: serviceData.title,
@@ -295,7 +335,7 @@ class ApiService {
     if (params?.per_page) queryParams.append('per_page', params.per_page.toString());
 
     const queryString = queryParams.toString();
-    const endpoint = queryString ? `/jobs?${queryString}` : '/jobs';
+    const endpoint = queryString ? `${API_ENDPOINTS.JOBS.LIST}?${queryString}` : API_ENDPOINTS.JOBS.LIST;
     
     const response = await this.request<any>(endpoint);
     return response.success ? response.data : [];
@@ -320,7 +360,7 @@ class ApiService {
     urgency?: string;
     images?: string[];
   }): Promise<{ success: boolean; job: Job; message: string }> {
-    const response = await this.request<any>('/jobs', {
+    const response = await this.request<any>(API_ENDPOINTS.JOBS.CREATE, {
       method: 'POST',
       body: JSON.stringify({
         title: jobData.title,
@@ -411,12 +451,12 @@ class ApiService {
   }
 
   async getServiceCategories(): Promise<Category[]> {
-    const response = await this.request<any>('/categories/services');
+    const response = await this.request<any>(API_ENDPOINTS.CATEGORIES.SERVICE);
     return response.success ? response.data : [];
   }
 
   async getJobCategories(): Promise<Category[]> {
-    const response = await this.request<any>('/categories/jobs');
+    const response = await this.request<any>(API_ENDPOINTS.CATEGORIES.JOB);
     return response.success ? response.data : [];
   }
 
@@ -450,46 +490,165 @@ class ApiService {
 
   // Chat endpoints
   async getConversations(): Promise<any[]> {
-    const response = await this.request<any>('/chat/conversations');
-    return response.success ? response.data : [];
+    try {
+      const response = await this.request<any>(API_ENDPOINTS.CHAT.CONVERSATIONS, {
+        method: 'GET',
+      });
+
+      if (response.success) {
+        return response.data || [];
+      } else {
+        console.error('Failed to get conversations:', response.message);
+        return [];
+      }
+    } catch (error) {
+      console.error('API Request failed:', error);
+      console.trace();
+      return [];
+    }
   }
 
   async getMessages(conversationId: string, params?: {
     page?: number;
     per_page?: number;
   }): Promise<any[]> {
-    const queryParams = new URLSearchParams();
-    if (params?.page) queryParams.append('page', params.page.toString());
-    if (params?.per_page) queryParams.append('per_page', params.per_page.toString());
+    try {
+      const queryParams = new URLSearchParams();
+      if (params?.page) queryParams.append('page', params.page.toString());
+      if (params?.per_page) queryParams.append('per_page', params.per_page.toString());
 
-    const queryString = queryParams.toString();
-    const endpoint = queryString 
-      ? `/chat/messages/${conversationId}?${queryString}` 
-      : `/chat/messages/${conversationId}`;
-    
-    const response = await this.request<any>(endpoint);
-    return response.success ? response.data : [];
+      const response = await this.request<any>(`${API_ENDPOINTS.CHAT.MESSAGES(conversationId)}?${queryParams}`, {
+        method: 'GET',
+      });
+
+      if (response.success) {
+        return response.data || [];
+      } else {
+        console.error('Failed to get messages:', response.message);
+        return [];
+      }
+    } catch (error) {
+      console.error('API Request failed:', error);
+      console.trace();
+      return [];
+    }
   }
 
-  async sendMessage(recipientId: number, message: string, messageType: string = 'text'): Promise<any> {
-    const response = await this.request<any>('/chat/send', {
-      method: 'POST',
-      body: JSON.stringify({
-        recipient_id: recipientId,
-        message: message,
-        message_type: messageType
-      }),
-    });
-    if (response.success) {
-      return response.data;
+  async sendMessage(recipientId: number, message: string, conversationId?: number): Promise<any> {
+    try {
+      const response = await this.request<any>(API_ENDPOINTS.CHAT.SEND_MESSAGE, {
+        method: 'POST',
+        body: JSON.stringify({
+          recipient_id: recipientId,
+          message: message,
+          conversation_id: conversationId
+        }),
+      });
+
+      if (response.success) {
+        return response;
+      } else {
+        throw new Error(response.message || 'Failed to send message');
+      }
+    } catch (error) {
+      console.error('API Request failed:', error);
+      console.trace();
+      throw new Error(`API Error: ${error}`);
     }
-    throw new Error('Failed to send message');
   }
 
   async markMessageRead(conversationId: string): Promise<void> {
-    await this.request<any>(`/chat/conversations/${conversationId}/read`, {
-      method: 'PUT',
-    });
+    try {
+      await this.request<any>(`${API_ENDPOINTS.CHAT.MESSAGES(conversationId)}/read`, {
+        method: 'PUT',
+      });
+    } catch (error) {
+      console.error('API Request failed:', error);
+      console.trace();
+    }
+  }
+
+  // File upload
+  async uploadFile(file: any): Promise<any> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch(`${this.baseUrl}${API_ENDPOINTS.UPLOAD}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.token}`,
+        },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      
+      if (result.success) {
+        return result;
+      } else {
+        throw new Error(result.message || 'Failed to upload file');
+      }
+    } catch (error) {
+      console.error('File upload failed:', error);
+      console.trace();
+      throw new Error(`Upload Error: ${error}`);
+    }
+  }
+
+  // Status update methods
+  async updateJobStatus(jobId: string, status: 'open' | 'in_progress' | 'completed' | 'cancelled' | 'closed'): Promise<{ success: boolean; message: string }> {
+    try {
+      const response = await this.request<any>(API_ENDPOINTS.JOBS.UPDATE_STATUS(jobId), {
+        method: 'PUT',
+        body: JSON.stringify({ status }),
+      });
+
+      if (response.success) {
+        return {
+          success: true,
+          message: response.message || 'Job status updated successfully'
+        };
+      } else {
+        return {
+          success: false,
+          message: response.message || 'Failed to update job status'
+        };
+      }
+    } catch (error) {
+      console.error('API Request failed:', error);
+      console.trace();
+      throw new Error(`API Error: ${error}`);
+    }
+  }
+
+  async updateServiceStatus(serviceId: string, status: 'active' | 'inactive' | 'suspended' | 'archived'): Promise<{ success: boolean; message: string }> {
+    try {
+      const response = await this.request<any>(API_ENDPOINTS.SERVICES.UPDATE_STATUS(serviceId), {
+        method: 'PUT',
+        body: JSON.stringify({ status }),
+      });
+
+      if (response.success) {
+        return {
+          success: true,
+          message: response.message || 'Service status updated successfully'
+        };
+      } else {
+        return {
+          success: false,
+          message: response.message || 'Failed to update service status'
+        };
+      }
+    } catch (error) {
+      console.error('API Request failed:', error);
+      console.trace();
+      throw new Error(`API Error: ${error}`);
+    }
   }
 
   // Statistics endpoint
@@ -499,7 +658,7 @@ class ApiService {
     total_users: number;
     total_categories: number;
   }> {
-    const response = await this.request<any>('/stats');
+    const response = await this.request<any>(API_ENDPOINTS.STATS.GET);
     return response.success ? response.data : {
       total_services: 0,
       total_jobs: 0,
@@ -517,7 +676,7 @@ class ApiService {
 
   // Refresh token endpoint
   async refreshToken(): Promise<{ token: string }> {
-    const response = await this.request<any>('/auth/refresh', {
+    const response = await this.request<any>(API_ENDPOINTS.AUTH.REFRESH, {
       method: 'POST',
     });
     if (response.success) {
@@ -525,6 +684,199 @@ class ApiService {
       return { token: response.token };
     }
     throw new Error('Token refresh failed');
+  }
+
+  // Application methods
+  async applyForJob(jobId: string, coverMessage: string, proposedPrice?: number): Promise<{ success: boolean; message: string }> {
+    try {
+      const response = await this.request<any>(API_ENDPOINTS.APPLICATIONS.CREATE, {
+        method: 'POST',
+        body: JSON.stringify({
+          job_id: jobId,
+          cover_message: coverMessage,
+          proposed_price: proposedPrice || 0
+        }),
+      });
+
+      if (response.success) {
+        return {
+          success: true,
+          message: response.message || 'Application submitted successfully'
+        };
+      } else {
+        return {
+          success: false,
+          message: response.message || 'Failed to submit application'
+        };
+      }
+    } catch (error) {
+      console.error('API Request failed:', error);
+      console.trace();
+      throw new Error(`API Error: ${error}`);
+    }
+  }
+
+  async getJobApplications(jobId: string): Promise<any[]> {
+    try {
+      const response = await this.request<any>(API_ENDPOINTS.APPLICATIONS.JOB_APPLICATIONS(jobId), {
+        method: 'GET',
+      });
+
+      if (response.success) {
+        return response.data || [];
+      } else {
+        console.error('Failed to get job applications:', response.message);
+        return [];
+      }
+    } catch (error) {
+      console.error('API Request failed:', error);
+      console.trace();
+      return [];
+    }
+  }
+
+  async getMyApplications(): Promise<any[]> {
+    try {
+      const response = await this.request<any>(API_ENDPOINTS.APPLICATIONS.MY_APPLICATIONS, {
+        method: 'GET',
+      });
+
+      if (response.success) {
+        return response.data || [];
+      } else {
+        console.error('Failed to get my applications:', response.message);
+        return [];
+      }
+    } catch (error) {
+      console.error('API Request failed:', error);
+      console.trace();
+      return [];
+    }
+  }
+
+  async updateApplicationStatus(applicationId: string, status: 'pending' | 'accepted' | 'rejected'): Promise<{ success: boolean; message: string }> {
+    try {
+      const response = await this.request<any>(API_ENDPOINTS.APPLICATIONS.UPDATE_STATUS(applicationId), {
+        method: 'PUT',
+        body: JSON.stringify({
+          status: status
+        }),
+      });
+
+      if (response.success) {
+        return {
+          success: true,
+          message: response.message || 'Application status updated successfully'
+        };
+      } else {
+        return {
+          success: false,
+          message: response.message || 'Failed to update application status'
+        };
+      }
+    } catch (error) {
+      console.error('API Request failed:', error);
+      console.trace();
+      throw new Error(`API Error: ${error}`);
+    }
+  }
+
+  // User banning methods
+  async banUser(userId: string, reason?: string): Promise<{ success: boolean; message: string }> {
+    try {
+      const response = await this.request<any>(API_ENDPOINTS.USERS.BAN(userId), {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+      });
+
+      if (response.success) {
+        return {
+          success: true,
+          message: response.message || 'User banned successfully'
+        };
+      } else {
+        return {
+          success: false,
+          message: response.message || 'Failed to ban user'
+        };
+      }
+    } catch (error) {
+      console.error('API Request failed:', error);
+      console.trace();
+      throw new Error(`API Error: ${error}`);
+    }
+  }
+
+  async unbanUser(userId: string): Promise<{ success: boolean; message: string }> {
+    try {
+      const response = await this.request<any>(API_ENDPOINTS.USERS.UNBAN(userId), {
+        method: 'POST',
+      });
+
+      if (response.success) {
+        return {
+          success: true,
+          message: response.message || 'User unbanned successfully'
+        };
+      } else {
+        return {
+          success: false,
+          message: response.message || 'Failed to unban user'
+        };
+      }
+    } catch (error) {
+      console.error('API Request failed:', error);
+      console.trace();
+      throw new Error(`API Error: ${error}`);
+    }
+  }
+
+  async banUserFromJob(jobId: string, userId: string): Promise<{ success: boolean; message: string }> {
+    try {
+      const response = await this.request<any>(API_ENDPOINTS.JOB_BANNING.BAN_USER(jobId, userId), {
+        method: 'POST',
+      });
+
+      if (response.success) {
+        return {
+          success: true,
+          message: response.message || 'User banned from job successfully'
+        };
+      } else {
+        return {
+          success: false,
+          message: response.message || 'Failed to ban user from job'
+        };
+      }
+    } catch (error) {
+      console.error('API Request failed:', error);
+      console.trace();
+      throw new Error(`API Error: ${error}`);
+    }
+  }
+
+  async unbanUserFromJob(jobId: string, userId: string): Promise<{ success: boolean; message: string }> {
+    try {
+      const response = await this.request<any>(API_ENDPOINTS.JOB_BANNING.UNBAN_USER(jobId, userId), {
+        method: 'POST',
+      });
+
+      if (response.success) {
+        return {
+          success: true,
+          message: response.message || 'User unbanned from job successfully'
+        };
+      } else {
+        return {
+          success: false,
+          message: response.message || 'Failed to unban user from job'
+        };
+      }
+    } catch (error) {
+      console.error('API Request failed:', error);
+      console.trace();
+      throw new Error(`API Error: ${error}`);
+    }
   }
 }
 

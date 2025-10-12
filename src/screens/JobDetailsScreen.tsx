@@ -7,6 +7,7 @@ import {
   ScrollView,
   Image,
   Dimensions,
+  Alert,
 } from 'react-native';
 import { useApp } from '../contexts/AppContext';
 
@@ -22,7 +23,7 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
   route 
 }) => {
   const { jobId } = route.params;
-  const { userPreference, jobs, users } = useApp();
+  const { jobs, users, banUser, banUserFromJob } = useApp();
 
   const job = jobs.find(j => j.id.toString() === jobId.toString());
   
@@ -35,12 +36,7 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
   }
 
   const handleApplyJob = () => {
-    if (userPreference === 'offering') {
-      navigation.navigate('ApplyJob', { jobId: job.id });
-    } else {
-      // Show message that only providers can apply
-      alert('Only service providers can apply for jobs. Switch to "I\'m Offering" mode.');
-    }
+    navigation.navigate('ApplyJob', { jobId: job.id });
   };
 
   const handleContactClient = () => {
@@ -55,6 +51,56 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
       vendorId: job.client.id,
       vendorName: job.client.name 
     });
+  };
+
+  const handleViewApplications = () => {
+    navigation.navigate('Applications', { jobId: job.id });
+  };
+
+  const handleBanUser = async (userId: string, userName: string) => {
+    Alert.alert(
+      'Ban User',
+      `Are you sure you want to ban ${userName}? This will prevent them from applying to any jobs.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Ban',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await banUser(userId, 'Banned from job application');
+              Alert.alert('Success', 'User banned successfully');
+            } catch (error) {
+              console.error('Error banning user:', error);
+              Alert.alert('Error', 'Failed to ban user');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const handleBanUserFromJob = async (jobId: string, userId: string, userName: string) => {
+    Alert.alert(
+      'Ban User from Job',
+      `Are you sure you want to ban ${userName} from this specific job?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Ban',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await banUserFromJob(jobId, userId);
+              Alert.alert('Success', 'User banned from this job');
+            } catch (error) {
+              console.error('Error banning user from job:', error);
+              Alert.alert('Error', 'Failed to ban user from job');
+            }
+          }
+        }
+      ]
+    );
   };
 
   return (
@@ -72,7 +118,7 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
           <View style={styles.metaItem}>
             <Text style={styles.metaLabel}>Budget</Text>
             <Text style={styles.budget}>
-              ${job.budget} {job.budgetType === 'hourly' ? '/hour' : ''}
+              ${job.budget} {job.budget_type === 'hourly' ? '/hour' : ''}
             </Text>
           </View>
           <View style={styles.metaItem}>
@@ -84,14 +130,14 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
           </View>
           <View style={styles.metaItem}>
             <Text style={styles.metaLabel}>Applications</Text>
-            <Text style={styles.applications}>{job.applicationsCount}</Text>
+            <Text style={styles.applications}>{job.applications_count || 0}</Text>
           </View>
         </View>
 
         {/* Status Badge */}
         <View style={styles.statusContainer}>
-          <View style={[styles.statusBadge, styles[`status${(job.status || 'active').charAt(0).toUpperCase() + (job.status || 'active').slice(1).replace('_', '')}`]]}>
-            <Text style={styles.statusText}>{(job.status || 'active').replace('_', ' ').toUpperCase()}</Text>
+          <View style={[styles.statusBadge, styles.statusOpen]}>
+            <Text style={styles.statusText}>OPEN</Text>
           </View>
         </View>
 
@@ -106,17 +152,17 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
           <Text style={styles.sectionTitle}>Posted by</Text>
           <TouchableOpacity style={styles.clientCard} onPress={handleViewClientProfile}>
             <Image 
-              source={{ uri: job.client.profilePhoto }} 
+              source={{ uri: job.client.avatar }} 
               style={styles.clientImage} 
             />
             <View style={styles.clientInfo}>
               <Text style={styles.clientName}>{job.client.name}</Text>
               <Text style={styles.clientBio} numberOfLines={2}>
-                {job.client.bio}
+                No bio available
               </Text>
               <View style={styles.clientStats}>
                 <Text style={styles.clientJobs}>
-                  {job.client.totalJobs} jobs posted
+                  0 jobs posted
                 </Text>
               </View>
             </View>
@@ -130,7 +176,7 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
             <View style={styles.detailItem}>
               <Text style={styles.detailLabel}>Posted</Text>
               <Text style={styles.detailValue}>
-                {new Date(job.createdAt).toLocaleDateString()}
+                {new Date(job.created_at).toLocaleDateString()}
               </Text>
             </View>
             {job.deadline && (
@@ -143,14 +189,8 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
             )}
             <View style={styles.detailItem}>
               <Text style={styles.detailLabel}>Category</Text>
-              <Text style={styles.detailValue}>{job.category}</Text>
+              <Text style={styles.detailValue}>General</Text>
             </View>
-            {job.subcategory && (
-              <View style={styles.detailItem}>
-                <Text style={styles.detailLabel}>Subcategory</Text>
-                <Text style={styles.detailValue}>{job.subcategory}</Text>
-              </View>
-            )}
           </View>
         </View>
 
@@ -172,19 +212,14 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
 
         {/* Action Buttons */}
         <View style={styles.actionButtons}>
-          {userPreference === 'offering' ? (
-            <TouchableOpacity style={styles.applyButton} onPress={handleApplyJob}>
-              <Text style={styles.applyButtonText}>Apply for Job</Text>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity style={styles.contactButton} onPress={handleContactClient}>
-              <Text style={styles.contactButtonText}>Contact Client</Text>
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity style={styles.applyButton} onPress={handleApplyJob}>
+            <Text style={styles.applyButtonText}>Apply for Job</Text>
+          </TouchableOpacity>
           <TouchableOpacity style={styles.profileButton} onPress={handleViewClientProfile}>
             <Text style={styles.profileButtonText}>View Profile</Text>
           </TouchableOpacity>
         </View>
+
       </View>
     </ScrollView>
   );
@@ -379,6 +414,19 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
+  applicationsButton: {
+    flex: 1,
+    backgroundColor: '#ff9800',
+    borderRadius: 8,
+    padding: 16,
+    alignItems: 'center',
+    marginRight: 8,
+  },
+  applicationsButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
   profileButton: {
     flex: 1,
     backgroundColor: '#fff',
@@ -391,6 +439,35 @@ const styles = StyleSheet.create({
   },
   profileButtonText: {
     color: '#2E7D32',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  banActions: {
+    marginTop: 16,
+    flexDirection: 'row',
+    gap: 8,
+  },
+  banButton: {
+    flex: 1,
+    backgroundColor: '#ff9800',
+    borderRadius: 8,
+    padding: 16,
+    alignItems: 'center',
+  },
+  banButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  globalBanButton: {
+    flex: 1,
+    backgroundColor: '#9c27b0',
+    borderRadius: 8,
+    padding: 16,
+    alignItems: 'center',
+  },
+  globalBanButtonText: {
+    color: '#fff',
     fontSize: 16,
     fontWeight: '600',
   },
