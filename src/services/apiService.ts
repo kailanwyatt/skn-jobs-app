@@ -316,7 +316,7 @@ class ApiService {
         return [];
       }
     } catch (error) {
-      console.error('API Request failed:', error);
+      console.error('Get Categories API Request failed:', error);
       console.trace();
       return [];
     }

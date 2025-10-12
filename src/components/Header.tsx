@@ -17,16 +17,18 @@ interface HeaderProps {
   userImage?: string;
   showGoBack?: boolean;
   title?: string;
+  onBackPress?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   navigation,
   showNotifications = true,
   showProfile = true,
-  userName = 'John Doe',
+  userName = 'Guest',
   userImage = 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60',
   showGoBack = false,
-  title
+  title,
+  onBackPress
 }) => {
   const { selectedIsland } = useApp();
 
@@ -35,7 +37,7 @@ export const Header: React.FC<HeaderProps> = ({
       {showGoBack && (
         <TouchableOpacity 
           style={styles.goBackButton}
-          onPress={() => navigation.goBack()}
+          onPress={onBackPress || (() => navigation.goBack())}
         >
           <Ionicons name="arrow-back" size={24} color="#333" />
         </TouchableOpacity>
@@ -47,7 +49,9 @@ export const Header: React.FC<HeaderProps> = ({
           style={styles.profileImage} 
         />
         <View style={styles.userInfo}>
-          <Text style={styles.greeting}>Hi {userName}</Text>
+          <Text style={styles.greeting}>
+            {userName === 'Guest' ? 'Welcome!' : `Hi ${userName}`}
+          </Text>
           {title ? (
             <Text style={styles.title}>{title}</Text>
           ) : (
@@ -65,7 +69,6 @@ export const Header: React.FC<HeaderProps> = ({
         </View>
       </View>
       
-      {/*
       {showNotifications && (
         <TouchableOpacity style={styles.notificationButton}>
           <Ionicons name="notifications-outline" size={24} color="#333" />
@@ -80,7 +83,6 @@ export const Header: React.FC<HeaderProps> = ({
           <Ionicons name="person-outline" size={24} color="#333" />
         </TouchableOpacity>
       )}
-        */}
     </View>
   );
 };

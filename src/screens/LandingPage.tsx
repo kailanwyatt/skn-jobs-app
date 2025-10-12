@@ -34,7 +34,7 @@ interface LandingPageProps {
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
-  const { selectedIsland, services, jobs, categories, loading } = useApp();
+  const { selectedIsland, services, jobs, categories, loading, user, isAuthenticated } = useApp();
 
   const filteredServices = services.filter(service => {
     if (selectedIsland === 'both') return true;
@@ -54,7 +54,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false}>
       {/* Header with User Greeting */}
-      <Header navigation={navigation} />
+      <Header 
+        navigation={navigation}
+        showNotifications={true}
+        showProfile={true}
+        userName={isAuthenticated && user ? user.display_name || user.first_name || 'User' : 'Guest'}
+        userImage={isAuthenticated && user && user.avatar_url ? user.avatar_url : 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60'}
+        showGoBack={false}
+      />
 
       {/* Island Toggle */}
       <IslandToggle />

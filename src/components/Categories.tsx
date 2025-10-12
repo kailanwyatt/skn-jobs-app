@@ -33,6 +33,7 @@ interface CategoriesProps {
   onCategorySelect: (categoryId: string | null) => void;
   showAll?: boolean;
   maxItems?: number;
+  navigation?: any;
 }
 
 export const Categories: React.FC<CategoriesProps> = ({
@@ -40,7 +41,8 @@ export const Categories: React.FC<CategoriesProps> = ({
   selectedCategory,
   onCategorySelect,
   showAll = true,
-  maxItems = 6
+  maxItems = 6,
+  navigation
 }) => {
   const displayCategories = showAll ? categories.slice(0, maxItems) : categories;
 
@@ -78,7 +80,18 @@ export const Categories: React.FC<CategoriesProps> = ({
               styles.categoryCard,
               selectedCategory === category.id.toString() && styles.selectedCategoryCard,
             ]}
-            onPress={() => onCategorySelect(category.id.toString())}
+            onPress={() => {
+              if (navigation) {
+                // Navigate to CategoryDetailsScreen
+                navigation.navigate('CategoryDetails', { 
+                  categoryId: category.id,
+                  categoryName: category.name 
+                });
+              } else {
+                // Fallback to filtering
+                onCategorySelect(category.id.toString());
+              }
+            }}
           >
             <View style={styles.categoryIcon}>
               <Ionicons name="briefcase-outline" size={24} color={selectedCategory === category.id.toString() ? "#fff" : "#666"} />
@@ -89,6 +102,14 @@ export const Categories: React.FC<CategoriesProps> = ({
             ]}>
               {decodeHtmlEntities(category.name)}
             </Text>
+            {category.count && (
+              <Text style={[
+                styles.categoryCount,
+                selectedCategory === category.id.toString() && styles.selectedCategoryCount
+              ]}>
+                {category.count}
+              </Text>
+            )}
           </TouchableOpacity>
         ))}
       </ScrollView>
@@ -137,5 +158,15 @@ const styles = StyleSheet.create({
   selectedCategoryText: {
     color: '#fff',
     fontWeight: '600',
+  },
+  categoryCount: {
+    fontSize: 10,
+    color: '#999',
+    marginTop: 2,
+    textAlign: 'center',
+  },
+  selectedCategoryCount: {
+    color: '#fff',
+    fontWeight: '500',
   },
 });

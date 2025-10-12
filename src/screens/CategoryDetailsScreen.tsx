@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { IslandToggle } from '../components/IslandToggle';
+import { Header } from '../components/Header';
 
 interface CategoryDetailsScreenProps {
   navigation: any;
@@ -24,7 +25,7 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
   route 
 }) => {
   const { categoryId } = route.params;
-  const { selectedIsland, categories, services, jobs, users } = useApp();
+  const { selectedIsland, categories, services, jobs, users, user, isAuthenticated } = useApp();
   const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -80,40 +81,19 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false}>
-      {/* Header with User Greeting */}
-      <View style={styles.header}>
-        <View style={styles.userSection}>
-          <Image 
-            source={{ uri: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60' }} 
-            style={styles.profileImage} 
-          />
-          <View style={styles.userInfo}>
-            <Text style={styles.greeting}>Hi John Doe</Text>
-            <View style={styles.locationRow}>
-              <Ionicons name="location-outline" size={16} color="#666" />
-              <Text style={styles.locationText}>
-                {selectedIsland === 'both' ? 'Both Islands' : 
-                 selectedIsland === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
-              </Text>
-              <TouchableOpacity onPress={() => { /* Open island selection */ }}>
-                <Ionicons name="chevron-down" size={16} color="#666" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-        <TouchableOpacity style={styles.notificationButton}>
-          <Ionicons name="notifications-outline" size={24} color="#333" />
-        </TouchableOpacity>
-        <TouchableOpacity 
-          style={styles.profileButton}
-          onPress={() => navigation.navigate('Profile')}
-        >
-          <Ionicons name="person-outline" size={24} color="#333" />
-        </TouchableOpacity>
-      </View>
+        {/* Header */}
+        <Header 
+          navigation={navigation}
+          showNotifications={true}
+          showProfile={true}
+          userName={isAuthenticated && user ? user.display_name || user.first_name || 'User' : 'Guest'}
+          userImage={isAuthenticated && user && user.avatar_url ? user.avatar_url : 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60'}
+          showGoBack={true}
+          title={category.name}
+        />
 
-      {/* Island Toggle */}
-      <IslandToggle />
+        {/* Island Toggle */}
+        <IslandToggle />
 
       {/* Search Section */}
       <View style={styles.searchSection}>
@@ -163,54 +143,58 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
         </View>
       </View>
 
-      {/* Subcategories */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Subcategories</Text>
-        <ScrollView 
-          horizontal 
-          showsHorizontalScrollIndicator={false}
-          style={styles.subcategoriesScroll}
-        >
-          <TouchableOpacity
-            style={[
-              styles.subcategoryCard,
-              !selectedSubcategory && styles.selectedSubcategoryCard,
-            ]}
-            onPress={() => setSelectedSubcategory(null)}
+      {/* Subcategories - Only show if subcategories exist */}
+      {(category as any).subcategories && (category as any).subcategories.length > 0 && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Subcategories</Text>
+          <ScrollView 
+            horizontal 
+            showsHorizontalScrollIndicator={false}
+            style={styles.subcategoriesScroll}
           >
-            <View style={styles.subcategoryIcon}>
-              <Ionicons name="grid-outline" size={24} color={!selectedSubcategory ? "#fff" : "#666"} />
-            </View>
-            <Text style={[
-              styles.subcategoryName,
-              !selectedSubcategory && styles.selectedSubcategoryText
-            ]}>
-              All
-            </Text>
-          </TouchableOpacity>
-          {(category as any).subcategories?.slice(0, 6).map((subcategory: any) => (
             <TouchableOpacity
-              key={subcategory}
               style={[
                 styles.subcategoryCard,
-                selectedSubcategory === subcategory && styles.selectedSubcategoryCard,
+                !selectedSubcategory && styles.selectedSubcategoryCard,
               ]}
-              onPress={() => setSelectedSubcategory(subcategory)}
+              onPress={() => setSelectedSubcategory(null)}
             >
               <View style={styles.subcategoryIcon}>
-                <Ionicons name="briefcase-outline" size={24} color={selectedSubcategory === subcategory ? "#fff" : "#666"} />
+                <Ionicons name="grid-outline" size={24} color={!selectedSubcategory ? "#fff" : "#666"} />
               </View>
               <Text style={[
                 styles.subcategoryName,
-                selectedSubcategory === subcategory && styles.selectedSubcategoryText
+                !selectedSubcategory && styles.selectedSubcategoryText
               ]}>
-                {subcategory}
+                All
               </Text>
             </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
+            {(category as any).subcategories?.slice(0, 6).map((subcategory: any) => (
+              <TouchableOpacity
+                key={subcategory}
+                style={[
+                  styles.subcategoryCard,
+                  selectedSubcategory === subcategory && styles.selectedSubcategoryCard,
+                ]}
+                onPress={() => setSelectedSubcategory(subcategory)}
+              >
+                <View style={styles.subcategoryIcon}>
+                  <Ionicons name="briefcase-outline" size={24} color={selectedSubcategory === subcategory ? "#fff" : "#666"} />
+                </View>
+                <Text style={[
+                  styles.subcategoryName,
+                  selectedSubcategory === subcategory && styles.selectedSubcategoryText
+                ]}>
+                  {subcategory}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      )}
 
+      {/* Featured Vendors - Only show if vendors exist */}
+      {featuredVendors.length > 0 && (
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Featured Vendors</Text>
@@ -243,86 +227,106 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
             ))}
           </ScrollView>
         </View>
+      )}
 
-      {/* Items List */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>
-            Jobs and Services
-          </Text>
-          <TouchableOpacity>
-            <Text style={styles.viewAllText}>View all</Text>
-          </TouchableOpacity>
-        </View>
-        {paginatedItems.map((item) => (
-          <TouchableOpacity
-            key={item.id}
-            style={styles.itemCard}
-            onPress={() => {
-              // Check if it's a job or service based on properties
-              if ('budget' in item) {
-                navigation.navigate('JobDetails', { 
-                  jobId: item.id,
-                  jobTitle: item.title 
-                });
-              } else {
-                navigation.navigate('ServiceDetails', { 
-                  serviceId: item.id,
-                  serviceTitle: item.title 
-                });
-              }
-            }}
-          >
-            <View style={styles.itemContent}>
-              <View style={styles.itemHeader}>
-                <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
-                <View style={styles.itemTypeBadge}>
-                  <Text style={styles.itemTypeText}>
-                    {'budget' in item ? 'Job' : 'Service'}
-                  </Text>
+      {/* Items List - Only show if items exist */}
+      {items.length > 0 && (
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>
+              Jobs and Services ({items.length})
+            </Text>
+            <TouchableOpacity>
+              <Text style={styles.viewAllText}>View all</Text>
+            </TouchableOpacity>
+          </View>
+          {paginatedItems.map((item) => (
+            <TouchableOpacity
+              key={item.id}
+              style={styles.itemCard}
+              onPress={() => {
+                // Check if it's a job or service based on properties
+                if ('budget' in item) {
+                  navigation.navigate('JobDetails', { 
+                    jobId: item.id,
+                    jobTitle: item.title 
+                  });
+                } else {
+                  navigation.navigate('ServiceDetails', { 
+                    serviceId: item.id,
+                    serviceTitle: item.title 
+                  });
+                }
+              }}
+            >
+              <View style={styles.itemContent}>
+                <View style={styles.itemHeader}>
+                  <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
+                  <View style={styles.itemTypeBadge}>
+                    <Text style={styles.itemTypeText}>
+                      {'budget' in item ? 'Job' : 'Service'}
+                    </Text>
+                  </View>
                 </View>
-              </View>
-              
-              {/* Category */}
-              {item.categories && item.categories.length > 0 && (
-                <View style={styles.categoryContainer}>
-                  <Ionicons name="pricetag-outline" size={12} color="#666" />
-                  <Text style={styles.categoryText}>
-                    {item.categories[0].name}
-                  </Text>
-                </View>
-              )}
-              
-              <Text style={styles.itemDescription} numberOfLines={2}>{item.description}</Text>
-              <View style={styles.itemMeta}>
-                <Text style={styles.itemPrice}>
-                  {'budget' in item 
-                    ? `Budget: $${(item as any).budget}` 
-                    : `From $${(item as any).price}`
-                  }
-                </Text>
-                <Text style={styles.itemLocation}>
-                  {item.location === 'both' ? 'Both Islands' : 
-                   item.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
-                </Text>
-              </View>
-              <View style={styles.itemFooter}>
-                <Text style={styles.itemDate}>
-                  {new Date((item as any).created_at).toLocaleDateString()}
-                </Text>
-                {'budget' in item && (
-                  <View style={styles.applicationsBadge}>
-                    <Text style={styles.applicationsText}>{(item as any).applications_count || 0} applications</Text>
+                
+                {/* Category */}
+                {item.categories && item.categories.length > 0 && (
+                  <View style={styles.categoryContainer}>
+                    <Ionicons name="pricetag-outline" size={12} color="#666" />
+                    <Text style={styles.categoryText}>
+                      {item.categories[0].name}
+                    </Text>
                   </View>
                 )}
+                
+                <Text style={styles.itemDescription} numberOfLines={2}>{item.description}</Text>
+                <View style={styles.itemMeta}>
+                  <Text style={styles.itemPrice}>
+                    {'budget' in item 
+                      ? `Budget: $${(item as any).budget}` 
+                      : `From $${(item as any).price}`
+                    }
+                  </Text>
+                  <Text style={styles.itemLocation}>
+                    {item.location === 'both' ? 'Both Islands' : 
+                     item.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
+                  </Text>
+                </View>
+                <View style={styles.itemFooter}>
+                  <Text style={styles.itemDate}>
+                    {new Date((item as any).created_at).toLocaleDateString()}
+                  </Text>
+                  {'budget' in item && (
+                    <View style={styles.applicationsBadge}>
+                      <Text style={styles.applicationsText}>{(item as any).applications_count || 0} applications</Text>
+                    </View>
+                  )}
+                </View>
               </View>
-            </View>
-            {item.images && item.images.length > 0 && (
-              <Image source={{ uri: item.images[0] }} style={styles.itemImage} />
-            )}
+              {item.images && item.images.length > 0 && (
+                <Image source={{ uri: item.images[0] }} style={styles.itemImage} />
+              )}
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+
+      {/* Empty State */}
+      {items.length === 0 && (
+        <View style={styles.emptyState}>
+          <Ionicons name="briefcase-outline" size={64} color="#ccc" />
+          <Text style={styles.emptyStateTitle}>No {category.name} Available</Text>
+          <Text style={styles.emptyStateText}>
+            There are currently no jobs or services in this category for {selectedIsland === 'both' ? 'both islands' : selectedIsland === 'st_kitts' ? 'St. Kitts' : 'Nevis'}.
+          </Text>
+          <TouchableOpacity 
+            style={styles.emptyStateButton}
+            onPress={() => navigation.navigate('PostJob')}
+          >
+            <Text style={styles.emptyStateButtonText}>Post a Job</Text>
           </TouchableOpacity>
-        ))}
-      </View>
+        </View>
+      )}
 
       {/* Bottom Spacing */}
       {/* Pagination */}
@@ -365,50 +369,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingBottom: 20,
-    paddingHorizontal: 20,
-    backgroundColor: '#fff',
-  },
-  userSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  profileImage: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    marginRight: 12,
-  },
-  userInfo: {
-    flex: 1,
-  },
-  greeting: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 4,
-  },
-  locationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  locationText: {
-    fontSize: 14,
-    color: '#666',
-    marginLeft: 4,
-    marginRight: 4,
-  },
-  notificationButton: {
-    padding: 8,
-  },
-  profileButton: {
-    padding: 8,
-    marginLeft: 8,
   },
   searchSection: {
     flexDirection: 'row',
@@ -776,5 +736,36 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#666',
     marginTop: 2,
+  },
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: 60,
+    paddingHorizontal: 40,
+  },
+  emptyStateTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#333',
+    marginTop: 16,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  emptyStateText: {
+    fontSize: 16,
+    color: '#666',
+    textAlign: 'center',
+    lineHeight: 24,
+    marginBottom: 24,
+  },
+  emptyStateButton: {
+    backgroundColor: '#FF6B35',
+    borderRadius: 12,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+  },
+  emptyStateButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });

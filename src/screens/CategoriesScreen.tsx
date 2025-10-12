@@ -9,10 +9,12 @@ import {
   TextInput,
   ActivityIndicator,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { IslandToggle } from '../components/IslandToggle';
 import { SearchSection } from '../components/SearchSection';
+import { Header } from '../components/Header';
 
 // Utility function to decode HTML entities
 const decodeHtmlEntities = (text: string): string => {
@@ -30,7 +32,7 @@ interface CategoriesScreenProps {
 }
 
 export const CategoriesScreen: React.FC<CategoriesScreenProps> = ({ navigation }) => {
-  const { selectedIsland, categories, loading } = useApp();
+  const { selectedIsland, categories, loading, user, isAuthenticated } = useApp();
 
   const renderCategory = (category: any) => (
     <TouchableOpacity
@@ -52,39 +54,18 @@ export const CategoriesScreen: React.FC<CategoriesScreenProps> = ({ navigation }
   );
 
   return (
-    <>
-      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-        {/* Header with User Greeting */}
-        <View style={styles.header}>
-          <View style={styles.userSection}>
-            <Image 
-              source={{ uri: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60' }} 
-              style={styles.profileImage} 
-            />
-            <View style={styles.userInfo}>
-              <Text style={styles.greeting}>Hi John Doe</Text>
-              <View style={styles.locationRow}>
-                <Ionicons name="location-outline" size={16} color="#666" />
-                <Text style={styles.locationText}>
-                  {selectedIsland === 'both' ? 'Both Islands' : 
-                   selectedIsland === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
-                </Text>
-                <TouchableOpacity onPress={() => { /* Open island selection */ }}>
-                  <Ionicons name="chevron-down" size={16} color="#666" />
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-          <TouchableOpacity style={styles.notificationButton}>
-            <Ionicons name="notifications-outline" size={24} color="#333" />
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={styles.profileButton}
-            onPress={() => navigation.navigate('Profile')}
-          >
-            <Ionicons name="person-outline" size={24} color="#333" />
-          </TouchableOpacity>
-        </View>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScrollView showsVerticalScrollIndicator={false}>
+        {/* Header */}
+        <Header 
+          navigation={navigation}
+          showNotifications={true}
+          showProfile={true}
+          userName={isAuthenticated && user ? user.display_name || user.first_name || 'User' : 'Guest'}
+          userImage={isAuthenticated && user && user.avatar_url ? user.avatar_url : 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60'}
+          showGoBack={true}
+          onBackPress={() => navigation.navigate('MainTabs')}
+        />
 
         {/* Island Toggle */}
         <IslandToggle />
@@ -114,7 +95,7 @@ export const CategoriesScreen: React.FC<CategoriesScreenProps> = ({ navigation }
         {/* Bottom Spacing */}
         <View style={styles.bottomSpacing} />
       </ScrollView>
-    </>
+    </SafeAreaView>
   );
 };
 
@@ -122,51 +103,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 50,
-    paddingBottom: 20,
-    paddingHorizontal: 20,
-    backgroundColor: '#fff',
-  },
-  userSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  profileImage: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    marginRight: 12,
-  },
-  userInfo: {
-    flex: 1,
-  },
-  greeting: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 4,
-  },
-  locationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  locationText: {
-    fontSize: 14,
-    color: '#666',
-    marginLeft: 4,
-    marginRight: 4,
-  },
-  notificationButton: {
-    padding: 8,
-  },
-  profileButton: {
-    padding: 8,
-    marginLeft: 8,
   },
   section: {
     paddingHorizontal: 20,

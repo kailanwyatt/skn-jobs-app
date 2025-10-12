@@ -189,9 +189,9 @@ const AppNavigator = () => {
       <Stack.Screen
         name="CategoryDetails"
         component={CategoryDetailsScreen}
-        options={({ route }) => ({
-          title: (route.params as any)?.categoryName || 'Category Details',
-        })}
+        options={{
+          headerShown: false,
+        }}
       />
       <Stack.Screen
         name="ServiceDetails"
@@ -242,7 +242,7 @@ const AppNavigator = () => {
         name="Categories"
         component={CategoriesScreen}
         options={{
-          title: 'Categories',
+          headerShown: false,
         }}
       />
       <Stack.Screen

@@ -33,7 +33,7 @@ interface ServicesScreenProps {
 }
 
 export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) => {
-  const { selectedIsland, services, jobs, loading, categories } = useApp();
+  const { selectedIsland, services, jobs, loading, categories, user, isAuthenticated } = useApp();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
@@ -102,9 +102,11 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
       {/* Header with User Greeting */}
       <Header 
         navigation={navigation}
-        showGoBack={true}
-        userName="There"
-        title="Jobs and Services"
+        showNotifications={true}
+        showProfile={true}
+        userName={isAuthenticated && user ? user.display_name || user.first_name || 'User' : 'Guest'}
+        userImage={isAuthenticated && user && user.avatar_url ? user.avatar_url : 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60'}
+        showGoBack={false}
       />
 
       {/* Search Section */}
@@ -122,6 +124,7 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
         onCategorySelect={setSelectedCategory}
         showAll={true}
         maxItems={6}
+        navigation={navigation}
       />
 
       {/* Quick Actions */}
