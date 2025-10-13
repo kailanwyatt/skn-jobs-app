@@ -105,7 +105,7 @@ class NotificationService {
         headers['Authorization'] = `Bearer ${authToken}`;
       }
 
-      const response = await fetch(`${process.env.EXPO_PUBLIC_API_BASE_URL || 'http://127.0.0.1:10052/wp-json/skn-jobs/v1'}/users/${userId}/push-token`, {
+      const response = await fetch(`${process.env.API_BASE_URL}/users/${userId}/push-token`, {
         method: 'POST',
         headers,
         body: JSON.stringify({

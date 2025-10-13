@@ -1,7 +1,7 @@
 // API Configuration - Centralized from .env file
 export const API_CONFIG = {
-  BASE_URL: process.env.EXPO_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'http://127.0.0.1:10052/wp-json/skn-jobs/v1',
-  JWT_AUTH_URL: process.env.EXPO_PUBLIC_JWT_AUTH_URL || process.env.JWT_AUTH_URL || 'http://127.0.0.1:10052/wp-json/jwt-auth/v1',
+  BASE_URL: process.env.EXPO_PUBLIC_API_BASE_URL || process.env.API_BASE_URL,
+  JWT_AUTH_URL: process.env.EXPO_PUBLIC_JWT_AUTH_URL || process.env.JWT_AUTH_URL,
   TIMEOUT: 10000,
   IS_DEV: process.env.EXPO_PUBLIC_IS_DEV === 'true' || process.env.IS_DEV === 'true' || true,
   APP_NAME: process.env.EXPO_PUBLIC_APP_NAME || process.env.APP_NAME || 'SKN Jobs',
@@ -9,7 +9,7 @@ export const API_CONFIG = {
   ENABLE_MOCK_DATA: process.env.EXPO_PUBLIC_ENABLE_MOCK_DATA === 'true' || process.env.ENABLE_MOCK_DATA === 'true' || false,
   ENABLE_DEV_BYPASS: process.env.EXPO_PUBLIC_ENABLE_DEV_BYPASS === 'true' || process.env.ENABLE_DEV_BYPASS === 'true' || false,
 };
-
+console.warn('CONFIG', process.env.EXPO_PUBLIC_API_BASE_URL);
 // Get current API configuration
 export const getCurrentApiConfig = () => {
   return API_CONFIG;
