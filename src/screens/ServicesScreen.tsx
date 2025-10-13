@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   Image,
   ScrollView,
   TextInput,
+  RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,6 +17,8 @@ import { IslandToggle } from '../components/IslandToggle';
 import { SearchSection } from '../components/SearchSection';
 import { Header } from '../components/Header';
 import { Categories } from '../components/Categories';
+import { NewDataNotification } from '../components/NewDataNotification';
+import { usePeriodicDataCheck } from '../hooks/usePeriodicDataCheck';
 
 // Utility function to decode HTML entities
 const decodeHtmlEntities = (text: string): string => {
@@ -33,10 +36,14 @@ interface ServicesScreenProps {
 }
 
 export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) => {
-  const { selectedIsland, services, jobs, loading, categories } = useApp();
+  const { selectedIsland, services, jobs, loading, categories, refreshJobs, refreshServices } = useApp();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [refreshing, setRefreshing] = useState(false);
   const itemsPerPage = 10;
+
+  // Periodic data checking
+  const { hasNewData, checkForNewData, clearNewDataNotification } = usePeriodicDataCheck(30000); // 30 seconds
 
   const filteredServices = services.filter(service => {
     const matchesIsland = selectedIsland === 'both' || 
@@ -54,9 +61,44 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
   const endIndex = startIndex + itemsPerPage;
   const paginatedItems = items.slice(startIndex, endIndex);
 
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        refreshJobs(),
+        refreshServices(),
+      ]);
+    } catch (error) {
+      console.error('Error refreshing data:', error);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refreshJobs, refreshServices]);
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <NewDataNotification
+        hasNewJobs={hasNewData.hasNewJobs}
+        hasNewServices={hasNewData.hasNewServices}
+        newJobsCount={hasNewData.newJobsCount}
+        newServicesCount={hasNewData.newServicesCount}
+        onPress={() => {
+          clearNewDataNotification();
+          onRefresh();
+        }}
+        visible={hasNewData.hasNewJobs || hasNewData.hasNewServices}
+      />
+      <ScrollView 
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={['#FF6B35']}
+            tintColor="#FF6B35"
+          />
+        }
+      >
       {/* Header with User Greeting */}
       <Header navigation={navigation} />
 

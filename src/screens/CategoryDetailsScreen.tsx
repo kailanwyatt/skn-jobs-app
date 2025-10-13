@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   Image,
   ScrollView,
   TextInput,
+  RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -26,7 +27,7 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
   route 
 }) => {
   const { categoryId } = route.params;
-  const { selectedIsland, categories, services, jobs, users, getServicesByCategory, getJobsByCategory } = useApp();
+  const { selectedIsland, categories, services, jobs, users, getServicesByCategory, getJobsByCategory, refreshJobs, refreshServices } = useApp();
   const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -34,6 +35,7 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
   const [categoryServices, setCategoryServices] = useState<any[]>([]);
   const [categoryJobs, setCategoryJobs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const itemsPerPage = 10;
 
   const category = categories.find(cat => cat.id.toString() === categoryId.toString());
@@ -63,6 +65,29 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
 
     fetchCategoryData();
   }, [categoryId, selectedIsland, getServicesByCategory, getJobsByCategory]);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        refreshJobs(),
+        refreshServices(),
+      ]);
+      
+      // Refetch category-specific data
+      const [servicesData, jobsData] = await Promise.all([
+        getServicesByCategory(categoryId),
+        getJobsByCategory(categoryId)
+      ]);
+      
+      setCategoryServices(servicesData);
+      setCategoryJobs(jobsData);
+    } catch (error) {
+      console.error('Error refreshing category data:', error);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refreshJobs, refreshServices, getServicesByCategory, getJobsByCategory, categoryId]);
   
   if (!category) {
     return (
@@ -128,7 +153,17 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView 
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={['#FF6B35']}
+            tintColor="#FF6B35"
+          />
+        }
+      >
         {/* Header */}
         <Header 
           navigation={navigation}

@@ -1,0 +1,113 @@
+import { useState, useEffect, useRef } from 'react';
+import { useApp } from '../contexts/AppContext';
+import { API_ENDPOINTS } from '../config/api';
+
+interface DataCheckResult {
+  hasNewJobs: boolean;
+  hasNewServices: boolean;
+  newJobsCount: number;
+  newServicesCount: number;
+}
+
+export const usePeriodicDataCheck = (intervalMs: number = 30000) => {
+  const { jobs, services, refreshJobs, refreshServices, apiService } = useApp();
+  const [lastCheckTime, setLastCheckTime] = useState<number>(Date.now());
+  const [hasNewData, setHasNewData] = useState<DataCheckResult>({
+    hasNewJobs: false,
+    hasNewServices: false,
+    newJobsCount: 0,
+    newServicesCount: 0,
+  });
+  const [isChecking, setIsChecking] = useState(false);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const lastJobsTimestampRef = useRef<string | null>(null);
+  const lastServicesTimestampRef = useRef<string | null>(null);
+
+  const checkForNewData = async () => {
+    if (isChecking) return;
+    
+    setIsChecking(true);
+    try {
+      // Get current timestamps from server
+      const timestampsResponse = await apiService.request<any>(API_ENDPOINTS.DATA_TIMESTAMPS.GET);
+      
+      if (timestampsResponse.success) {
+        const { jobs_last_modified, services_last_modified } = timestampsResponse.data;
+        
+        // Check for new data since last known timestamps
+        const checkResponse = await apiService.request<any>(
+          `${API_ENDPOINTS.CHECK_NEW_DATA.GET}?jobs_since=${lastJobsTimestampRef.current || ''}&services_since=${lastServicesTimestampRef.current || ''}`
+        );
+        
+        if (checkResponse.success) {
+          const { has_new_jobs, has_new_services, new_jobs_count, new_services_count } = checkResponse.data;
+          
+          if (has_new_jobs || has_new_services) {
+            setHasNewData({
+              hasNewJobs: has_new_jobs,
+              hasNewServices: has_new_services,
+              newJobsCount: new_jobs_count,
+              newServicesCount: new_services_count,
+            });
+          }
+          
+          // Update timestamp refs
+          lastJobsTimestampRef.current = jobs_last_modified;
+          lastServicesTimestampRef.current = services_last_modified;
+        }
+      }
+      
+      setLastCheckTime(Date.now());
+      
+    } catch (error) {
+      console.error('Error checking for new data:', error);
+    } finally {
+      setIsChecking(false);
+    }
+  };
+
+  const clearNewDataNotification = () => {
+    setHasNewData({
+      hasNewJobs: false,
+      hasNewServices: false,
+      newJobsCount: 0,
+      newServicesCount: 0,
+    });
+  };
+
+  useEffect(() => {
+    // Set up periodic checking
+    intervalRef.current = setInterval(checkForNewData, intervalMs);
+    
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+    };
+  }, [intervalMs]);
+
+  // Initialize timestamps on first load
+  useEffect(() => {
+    const initializeTimestamps = async () => {
+      try {
+        const timestampsResponse = await apiService.request<any>(API_ENDPOINTS.DATA_TIMESTAMPS.GET);
+        if (timestampsResponse.success) {
+          lastJobsTimestampRef.current = timestampsResponse.data.jobs_last_modified;
+          lastServicesTimestampRef.current = timestampsResponse.data.services_last_modified;
+        }
+      } catch (error) {
+        console.error('Error initializing timestamps:', error);
+      }
+    };
+    
+    initializeTimestamps();
+  }, []);
+
+  return {
+    hasNewData,
+    isChecking,
+    lastCheckTime,
+    checkForNewData,
+    clearNewDataNotification,
+  };
+};

@@ -73,6 +73,12 @@ export const API_ENDPOINTS = {
   STATS: {
     GET: '/stats',
   },
+  DATA_TIMESTAMPS: {
+    GET: '/data-timestamps',
+  },
+  CHECK_NEW_DATA: {
+    GET: '/check-new-data',
+  },
   SERVICES: {
     LIST: '/services',
     DETAIL: (id: string) => `/services/${id}`,
