@@ -118,6 +118,9 @@ interface AppContextType {
   scheduleLocalNotification: (title: string, body: string, data?: any) => Promise<string>;
   getNotificationPermissions: () => Promise<any>;
   requestNotificationPermissions: () => Promise<any>;
+  
+  // API service instance
+  apiService: any;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -1022,6 +1025,9 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     scheduleLocalNotification,
     getNotificationPermissions,
     requestNotificationPermissions,
+    
+    // API service instance
+    apiService,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

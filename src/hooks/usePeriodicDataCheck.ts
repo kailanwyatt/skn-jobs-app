@@ -29,13 +29,13 @@ export const usePeriodicDataCheck = (intervalMs: number = 30000) => {
     setIsChecking(true);
     try {
       // Get current timestamps from server
-      const timestampsResponse = await apiService.request<any>(API_ENDPOINTS.DATA_TIMESTAMPS.GET);
+      const timestampsResponse = await apiService.request(API_ENDPOINTS.DATA_TIMESTAMPS.GET);
       
       if (timestampsResponse.success) {
         const { jobs_last_modified, services_last_modified } = timestampsResponse.data;
         
         // Check for new data since last known timestamps
-        const checkResponse = await apiService.request<any>(
+        const checkResponse = await apiService.request(
           `${API_ENDPOINTS.CHECK_NEW_DATA.GET}?jobs_since=${lastJobsTimestampRef.current || ''}&services_since=${lastServicesTimestampRef.current || ''}`
         );
         
@@ -61,6 +61,8 @@ export const usePeriodicDataCheck = (intervalMs: number = 30000) => {
       
     } catch (error) {
       console.error('Error checking for new data:', error);
+      // Fallback: If new endpoints don't exist, silently fail
+      // This ensures the app still works with older WordPress installations
     } finally {
       setIsChecking(false);
     }
@@ -90,13 +92,15 @@ export const usePeriodicDataCheck = (intervalMs: number = 30000) => {
   useEffect(() => {
     const initializeTimestamps = async () => {
       try {
-        const timestampsResponse = await apiService.request<any>(API_ENDPOINTS.DATA_TIMESTAMPS.GET);
+        const timestampsResponse = await apiService.request(API_ENDPOINTS.DATA_TIMESTAMPS.GET);
         if (timestampsResponse.success) {
           lastJobsTimestampRef.current = timestampsResponse.data.jobs_last_modified;
           lastServicesTimestampRef.current = timestampsResponse.data.services_last_modified;
         }
       } catch (error) {
         console.error('Error initializing timestamps:', error);
+        // Fallback: If new endpoints don't exist, silently fail
+        // This ensures the app still works with older WordPress installations
       }
     };
     

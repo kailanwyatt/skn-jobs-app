@@ -1,35 +1,18 @@
-// API Configuration
+// API Configuration - Centralized from .env file
 export const API_CONFIG = {
-  // Development
-  DEVELOPMENT: {
-    BASE_URL: 'https://sknjobs.com/wp-json/skn-jobs/v1',
-    JWT_AUTH_URL: 'https://sknjobs.com/wp-json/jwt-auth/v1',
-    TIMEOUT: 10000,
-  },
-  
-  // Production (update when deploying)
-  PRODUCTION: {
-    BASE_URL: 'https://your-domain.com/wp-json/skn-jobs/v1',
-    JWT_AUTH_URL: 'https://your-domain.com/wp-json/jwt-auth/v1',
-    TIMEOUT: 15000,
-  },
-  
-  // Current environment
-  CURRENT: 'DEVELOPMENT', // Change to 'PRODUCTION' when deploying
+  BASE_URL: process.env.EXPO_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'http://127.0.0.1:10052/wp-json/skn-jobs/v1',
+  JWT_AUTH_URL: process.env.EXPO_PUBLIC_JWT_AUTH_URL || process.env.JWT_AUTH_URL || 'http://127.0.0.1:10052/wp-json/jwt-auth/v1',
+  TIMEOUT: 10000,
+  IS_DEV: process.env.EXPO_PUBLIC_IS_DEV === 'true' || process.env.IS_DEV === 'true' || true,
+  APP_NAME: process.env.EXPO_PUBLIC_APP_NAME || process.env.APP_NAME || 'SKN Jobs',
+  APP_VERSION: process.env.EXPO_PUBLIC_APP_VERSION || process.env.APP_VERSION || '1.0.0',
+  ENABLE_MOCK_DATA: process.env.EXPO_PUBLIC_ENABLE_MOCK_DATA === 'true' || process.env.ENABLE_MOCK_DATA === 'true' || false,
+  ENABLE_DEV_BYPASS: process.env.EXPO_PUBLIC_ENABLE_DEV_BYPASS === 'true' || process.env.ENABLE_DEV_BYPASS === 'true' || false,
 };
 
 // Get current API configuration
 export const getCurrentApiConfig = () => {
-  const currentEnv = API_CONFIG.CURRENT as 'DEVELOPMENT' | 'PRODUCTION';
-  const config = API_CONFIG[currentEnv];
-  
-  // Ensure we always have a valid base URL
-  if (!config.BASE_URL || config.BASE_URL.includes('undefined')) {
-    console.warn('Invalid BASE_URL detected, falling back to development config');
-    return API_CONFIG.DEVELOPMENT;
-  }
-  
-  return config;
+  return API_CONFIG;
 };
 
 // API endpoints
