@@ -20,10 +20,10 @@ export const VendorProfileScreen: React.FC<VendorProfileScreenProps> = ({
   route 
 }) => {
   const { vendorId } = route.params;
-  const { users, services } = useApp();
+  const { users } = useApp();
 
   const vendor = users.find(u => u.id.toString() === vendorId.toString());
-  const vendorServices = services.filter(s => s.provider.id.toString() === vendorId.toString());
+  const vendorServices = vendor?.services || [];
   
   if (!vendor) {
     return (

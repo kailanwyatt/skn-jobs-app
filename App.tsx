@@ -43,6 +43,7 @@ import { MyApplicationsScreen } from './src/screens/MyApplicationsScreen';
 
 // Components
 import { IslandToggle } from './src/components/IslandToggle';
+import NotificationHandler from './src/components/NotificationHandler';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -389,6 +390,7 @@ const AppContent = () => {
 
   return (
     <NavigationContainer>
+      <NotificationHandler />
       <AppNavigator />
     </NavigationContainer>
   );

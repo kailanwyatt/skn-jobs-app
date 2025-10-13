@@ -134,7 +134,7 @@ export const MyServicesScreen: React.FC<MyServicesScreenProps> = ({ navigation }
     >
       <View style={styles.serviceHeader}>
         <Text style={styles.serviceTitle} numberOfLines={2}>
-          {decodeHtmlEntities(item.title)}
+          {decodeHtmlEntities(String(item.title || ''))}
         </Text>
         <View style={styles.serviceActions}>
           <TouchableOpacity 
@@ -170,7 +170,7 @@ export const MyServicesScreen: React.FC<MyServicesScreenProps> = ({ navigation }
       </View>
       
       <Text style={styles.serviceDescription} numberOfLines={3}>
-        {decodeHtmlEntities(item.description)}
+        {decodeHtmlEntities(String(item.description || ''))}
       </Text>
       
       <View style={styles.serviceMeta}>

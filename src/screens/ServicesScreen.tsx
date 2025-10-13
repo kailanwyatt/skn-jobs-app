@@ -33,7 +33,7 @@ interface ServicesScreenProps {
 }
 
 export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) => {
-  const { selectedIsland, services, jobs, loading, categories, user, isAuthenticated } = useApp();
+  const { selectedIsland, services, jobs, loading, categories } = useApp();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
@@ -48,72 +48,23 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
     return matchesIsland && matchesCategory;
   });
 
-  const filteredJobs = jobs.filter(job => {
-    const matchesIsland = selectedIsland === 'both' || 
-      job.location === selectedIsland || 
-      job.location === 'both';
-    const matchesCategory = !selectedCategory || 
-      job.categories?.some(cat => cat.id.toString() === selectedCategory);
-    
-    return matchesIsland && matchesCategory;
-  });
-
-  const items = [...filteredJobs, ...filteredServices];
+  const items = filteredServices;
   const totalPages = Math.ceil(items.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
   const paginatedItems = items.slice(startIndex, endIndex);
 
-  const renderService = ({ item }: { item: any }) => (
-    <TouchableOpacity
-      style={styles.serviceCard}
-      onPress={() => navigation.navigate('ServiceDetails', { serviceId: item.id })}
-    >
-      <View style={styles.serviceContent}>
-        <Text style={styles.serviceTitle} numberOfLines={2}>{decodeHtmlEntities(item.title)}</Text>
-        <Text style={styles.serviceDescription} numberOfLines={2}>{decodeHtmlEntities(item.description)}</Text>
-        <View style={styles.serviceMeta}>
-          <View style={styles.servicePrice}>
-            <Ionicons name="cash-outline" size={16} color="#2E7D32" />
-            <Text style={styles.priceText}>
-              ${(item as any).price} {(item as any).price_type === 'hourly' ? '/hour' : ''}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.serviceFooter}>
-          <Text style={styles.providerName}>by {item.provider.name}</Text>
-          <View style={styles.locationBadge}>
-            <Text style={styles.locationBadgeText}>
-              {item.location === 'both' ? 'Both Islands' : 
-               item.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
-            </Text>
-          </View>
-        </View>
-      </View>
-      {item.images && item.images.length > 0 && (
-        <Image source={{ uri: item.images[0] }} style={styles.serviceImage} />
-      )}
-    </TouchableOpacity>
-  );
-
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false}>
       {/* Header with User Greeting */}
-      <Header 
-        navigation={navigation}
-        showNotifications={true}
-        showProfile={true}
-        userName={isAuthenticated && user ? user.display_name || user.first_name || 'User' : 'Guest'}
-        userImage={isAuthenticated && user && user.avatar_url ? user.avatar_url : 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60'}
-        showGoBack={false}
-      />
+      <Header navigation={navigation} />
 
       {/* Search Section */}
       <SearchSection 
         navigation={navigation} 
-        placeholder="Find jobs and services..."
-        prompt="Browse jobs and services"
+        placeholder="Find services..."
+        prompt="Browse service offerings"
       />
 
 
@@ -161,7 +112,7 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>
-            Jobs and Services
+            Service Offerings
           </Text>
           <TouchableOpacity>
             <Text style={styles.viewAllText}>View all</Text>
@@ -172,62 +123,50 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
             key={item.id}
             style={styles.itemCard}
             onPress={() => {
-              // Check if it's a job or service based on properties
-              if ('budget' in item) {
-                navigation.navigate('JobDetails', { 
-                  jobId: item.id,
-                  jobTitle: item.title 
-                });
-              } else {
-                navigation.navigate('ServiceDetails', { 
-                  serviceId: item.id,
-                  serviceTitle: item.title 
-                });
-              }
+              navigation.navigate('ServiceDetails', { 
+                serviceId: item.id,
+                serviceTitle: item.title 
+              });
             }}
           >
             <View style={styles.itemContent}>
               <View style={styles.itemHeader}>
-                <Text style={styles.itemTitle} numberOfLines={2}>{decodeHtmlEntities(item.title)}</Text>
+                <Text style={styles.itemTitle} numberOfLines={2}>{decodeHtmlEntities(String(item.title || ''))}</Text>
                 <View style={styles.itemTypeBadge}>
                   <Text style={styles.itemTypeText}>
-                    {'budget' in item ? 'Job' : 'Service'}
+                    Service
                   </Text>
                 </View>
               </View>
               
               {/* Category */}
-              {item.categories && item.categories.length > 0 && (
+              {item.categories && item.categories.length > 0 && item.categories[0] && item.categories[0].name && (
                 <View style={styles.categoryContainer}>
                   <Ionicons name="pricetag-outline" size={12} color="#666" />
                   <Text style={styles.categoryText}>
-                    {decodeHtmlEntities(item.categories[0].name)}
+                    {decodeHtmlEntities(String(item.categories[0].name))}
                   </Text>
                 </View>
               )}
               
-              <Text style={styles.itemDescription} numberOfLines={2}>{decodeHtmlEntities(item.description)}</Text>
+              <Text style={styles.itemDescription} numberOfLines={2}>{decodeHtmlEntities(String(item.description || ''))}</Text>
               <View style={styles.itemMeta}>
-                <Text style={styles.itemPrice}>
-                  {'budget' in item 
-                    ? `Budget: $${(item as any).budget}` 
-                    : `From $${(item as any).price}`
-                  }
-                </Text>
-                <Text style={styles.itemLocation}>
-                  {item.location === 'both' ? 'Both Islands' : 
-                   item.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
-                </Text>
+                <View style={styles.itemMetaItem}>
+                  <Text style={styles.itemPrice}>
+                    From ${String((item as any).price || 0)}
+                  </Text>
+                </View>
+                <View style={styles.itemMetaItem}>
+                  <Text style={styles.itemLocation}>
+                    {item.location === 'both' ? 'Both Islands' : 
+                     item.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
+                  </Text>
+                </View>
               </View>
               <View style={styles.itemFooter}>
                 <Text style={styles.itemDate}>
-                  {new Date((item as any).created_at).toLocaleDateString()}
+                  {new Date((item as any).created_at || Date.now()).toLocaleDateString()}
                 </Text>
-                {'budget' in item && (
-                  <View style={styles.applicationsBadge}>
-                    <Text style={styles.applicationsText}>{(item as any).applications_count || 0} applications</Text>
-                  </View>
-                )}
               </View>
             </View>
             {item.images && item.images.length > 0 && (
@@ -508,6 +447,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 8,
+  },
+  itemMetaItem: {
+    flex: 1,
   },
   itemPrice: {
     fontSize: 16,

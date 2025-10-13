@@ -19,13 +19,13 @@ import { Header } from '../components/Header';
 
 // Utility function to decode HTML entities
 const decodeHtmlEntities = (text: string): string => {
-  return text
+  return text ? text
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ');
+    .replace(/&nbsp;/g, ' ') : '';
 };
 
 interface WorkersScreenProps {
@@ -63,9 +63,9 @@ export const WorkersScreen: React.FC<WorkersScreenProps> = ({ navigation }) => {
         style={styles.workerImage} 
       />
       <View style={styles.workerContent}>
-        <Text style={styles.workerName}>{decodeHtmlEntities(item.display_name)}</Text>
+        <Text style={styles.workerName}>{decodeHtmlEntities(String(item.display_name || ''))}</Text>
         <Text style={styles.workerBio} numberOfLines={2}>
-          {decodeHtmlEntities(item.bio || 'No bio available')}
+          {decodeHtmlEntities(String(item.bio || 'No bio available'))}
         </Text>
         <View style={styles.workerMeta}>
           <View style={styles.workerLocation}>
@@ -73,6 +73,12 @@ export const WorkersScreen: React.FC<WorkersScreenProps> = ({ navigation }) => {
             <Text style={styles.locationText}>
               {item.location === 'both' ? 'Both Islands' : 
                item.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
+            </Text>
+          </View>
+          <View style={styles.workerServices}>
+            <Ionicons name="briefcase-outline" size={14} color="#FF6B35" />
+            <Text style={styles.servicesText}>
+              {item.total_services || 0} Services
             </Text>
           </View>
         </View>
@@ -196,9 +202,9 @@ export const WorkersScreen: React.FC<WorkersScreenProps> = ({ navigation }) => {
                 style={styles.workerImage} 
               />
               <View style={styles.workerContent}>
-                <Text style={styles.workerName}>{decodeHtmlEntities(worker.display_name)}</Text>
+                <Text style={styles.workerName}>{decodeHtmlEntities(String(worker.display_name || ''))}</Text>
                 <Text style={styles.workerBio} numberOfLines={2}>
-                  {decodeHtmlEntities(worker.bio || 'No bio available')}
+                  {decodeHtmlEntities(String(worker.bio || 'No bio available'))}
                 </Text>
                 <View style={styles.workerMeta}>
                   <View style={styles.workerLocation}>
@@ -350,6 +356,17 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#666',
     marginLeft: 4,
+  },
+  workerServices: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  servicesText: {
+    fontSize: 12,
+    color: '#FF6B35',
+    marginLeft: 4,
+    fontWeight: '600',
   },
   workerLocation: {
     flexDirection: 'row',

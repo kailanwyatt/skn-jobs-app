@@ -150,33 +150,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
           </View>
           <Ionicons name="chevron-forward" size={20} color="#ccc" />
         </TouchableOpacity>
-
-        {/* Debug Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Debug</Text>
-          
-          <TouchableOpacity style={styles.settingItem} onPress={handleDebugAPI}>
-            <View style={styles.settingInfo}>
-              <Ionicons name="bug-outline" size={24} color="#666" />
-              <View style={styles.settingText}>
-                <Text style={styles.settingLabel}>API Health Check</Text>
-                <Text style={styles.settingDescription}>Test API connectivity and endpoints</Text>
-              </View>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#ccc" />
-          </TouchableOpacity>
-        </View>
-
-        <TouchableOpacity style={styles.settingItem} onPress={handleAbout}>
-          <View style={styles.settingInfo}>
-            <Ionicons name="information-circle-outline" size={24} color="#666" />
-            <View style={styles.settingText}>
-              <Text style={styles.settingLabel}>About</Text>
-              <Text style={styles.settingDescription}>App version and information</Text>
-            </View>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color="#ccc" />
-        </TouchableOpacity>
       </View>
 
     </ScrollView>

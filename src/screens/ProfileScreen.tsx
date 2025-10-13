@@ -192,7 +192,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
           source={{ uri: user.avatar_url || 'https://via.placeholder.com/100' }} 
           style={styles.profileImage} 
         />
-        <Text style={styles.userName}>{decodeHtmlEntities(user.display_name || user.first_name || 'User')}</Text>
+        <Text style={styles.userName}>{decodeHtmlEntities(String(user.display_name || user.first_name || 'User'))}</Text>
         <Text style={styles.userPhone}>{user.phone || 'No phone number'}</Text>
         
         {/* Account Status Indicator */}

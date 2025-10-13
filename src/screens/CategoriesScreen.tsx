@@ -32,7 +32,7 @@ interface CategoriesScreenProps {
 }
 
 export const CategoriesScreen: React.FC<CategoriesScreenProps> = ({ navigation }) => {
-  const { selectedIsland, categories, loading, user, isAuthenticated } = useApp();
+  const { selectedIsland, categories, loading } = useApp();
 
   const renderCategory = (category: any) => (
     <TouchableOpacity
@@ -46,7 +46,7 @@ export const CategoriesScreen: React.FC<CategoriesScreenProps> = ({ navigation }
       <View style={styles.categoryIcon}>
         <Ionicons name="briefcase-outline" size={32} color="#FF6B35" />
       </View>
-      <Text style={styles.categoryName}>{decodeHtmlEntities(category.name)}</Text>
+      <Text style={styles.categoryName}>{decodeHtmlEntities(String(category.name || ''))}</Text>
       <Text style={styles.categorySubtext}>
         {category.count || 0} services
       </Text>
@@ -59,10 +59,6 @@ export const CategoriesScreen: React.FC<CategoriesScreenProps> = ({ navigation }
         {/* Header */}
         <Header 
           navigation={navigation}
-          showNotifications={true}
-          showProfile={true}
-          userName={isAuthenticated && user ? user.display_name || user.first_name || 'User' : 'Guest'}
-          userImage={isAuthenticated && user && user.avatar_url ? user.avatar_url : 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60'}
           showGoBack={true}
           onBackPress={() => navigation.navigate('MainTabs')}
         />

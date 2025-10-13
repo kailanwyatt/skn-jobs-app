@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { IslandToggle } from '../components/IslandToggle';
 import { Header } from '../components/Header';
+import { SearchSection } from '../components/SearchSection';
 
 interface CategoryDetailsScreenProps {
   navigation: any;
@@ -25,13 +26,43 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
   route 
 }) => {
   const { categoryId } = route.params;
-  const { selectedIsland, categories, services, jobs, users, user, isAuthenticated } = useApp();
+  const { selectedIsland, categories, services, jobs, users, getServicesByCategory, getJobsByCategory } = useApp();
   const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [activeTab, setActiveTab] = useState<'all' | 'jobs' | 'services'>('all');
+  const [categoryServices, setCategoryServices] = useState<any[]>([]);
+  const [categoryJobs, setCategoryJobs] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const itemsPerPage = 10;
 
   const category = categories.find(cat => cat.id.toString() === categoryId.toString());
+  const categoryName = category?.name.replace(/&amp;/g, '&');
+  // Fetch category-specific data
+  useEffect(() => {
+    const fetchCategoryData = async () => {
+      if (!categoryId) return;
+      
+      setLoading(true);
+      try {
+        const [servicesData, jobsData] = await Promise.all([
+          getServicesByCategory(categoryId),
+          getJobsByCategory(categoryId)
+        ]);
+        
+        setCategoryServices(servicesData);
+        setCategoryJobs(jobsData);
+      } catch (error) {
+        console.error('Failed to fetch category data:', error);
+        setCategoryServices([]);
+        setCategoryJobs([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchCategoryData();
+  }, [categoryId, selectedIsland, getServicesByCategory, getJobsByCategory]);
   
   if (!category) {
     return (
@@ -42,27 +73,45 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
   }
 
   // Filter services/jobs by category and island
-  const filteredServices = services.filter(service => {
-    const matchesCategory = service.categories?.some(cat => cat.id.toString() === categoryId.toString());
+  const filteredServices = categoryServices.filter(service => {
     const matchesIsland = selectedIsland === 'both' || 
       service.locations?.some(loc => (loc as any) === selectedIsland) || 
       (service as any).location === selectedIsland;
     const matchesSubcategory = !selectedSubcategory || 
       (service as any).subcategory === selectedSubcategory;
+    const matchesSearch = !searchQuery || 
+      service.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      service.description.toLowerCase().includes(searchQuery.toLowerCase());
     
-    return matchesCategory && matchesIsland && matchesSubcategory;
+    return matchesIsland && matchesSubcategory && matchesSearch;
   });
 
-  const filteredJobs = jobs.filter(job => {
-    const matchesCategory = job.categories?.some(cat => cat.id.toString() === categoryId.toString());
+  const filteredJobs = categoryJobs.filter(job => {
     const matchesIsland = selectedIsland === 'both' || 
       job.locations?.some(loc => (loc as any) === selectedIsland) || 
       (job as any).location === selectedIsland;
     const matchesSubcategory = !selectedSubcategory || 
       (job as any).subcategory === selectedSubcategory;
+    const matchesSearch = !searchQuery || 
+      job.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      job.description.toLowerCase().includes(searchQuery.toLowerCase());
     
-    return matchesCategory && matchesIsland && matchesSubcategory;
+    return matchesIsland && matchesSubcategory && matchesSearch;
   });
+
+  // Get items based on active tab
+  const getItems = () => {
+    switch (activeTab) {
+      case 'jobs':
+        return filteredJobs;
+      case 'services':
+        return filteredServices;
+      default:
+        return [...filteredJobs, ...filteredServices];
+    }
+  };
+
+  const items = getItems();
 
   // Get featured vendors for this category
   const featuredVendors = users.filter(user => 
@@ -72,7 +121,6 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
     )
   ).slice(0, 3);
 
-  const items = [...filteredJobs, ...filteredServices];
   const totalPages = Math.ceil(items.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
@@ -84,33 +132,26 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
         {/* Header */}
         <Header 
           navigation={navigation}
-          showNotifications={true}
-          showProfile={true}
-          userName={isAuthenticated && user ? user.display_name || user.first_name || 'User' : 'Guest'}
-          userImage={isAuthenticated && user && user.avatar_url ? user.avatar_url : 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60'}
           showGoBack={true}
-          title={category.name}
+          title={categoryName}
         />
 
         {/* Island Toggle */}
         <IslandToggle />
 
-      {/* Search Section */}
-      <View style={styles.searchSection}>
-        <View style={styles.searchBar}>
-          <Ionicons name="search" size={20} color="#666" />
-          <TextInput
-            style={styles.searchInput}
-            placeholder={`Find ${category.name.toLowerCase()} jobs and services...`}
-            placeholderTextColor="#999"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
-        </View>
-        <TouchableOpacity style={styles.filterButton}>
-          <Ionicons name="options-outline" size={20} color="#fff" />
-        </TouchableOpacity>
-      </View>
+        {/* Search Section */}
+        <SearchSection 
+          navigation={navigation} 
+          placeholder={`Find ${categoryName.toLowerCase()} jobs and services...`}
+          prompt={`Browse ${categoryName}`}
+        />
+
+        {loading ? (
+          <View style={styles.loadingContainer}>
+            <Text style={styles.loadingText}>Loading {categoryName}...</Text>
+          </View>
+        ) : (
+          <>
 
 
       {/* Quick Actions */}
@@ -139,6 +180,36 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
             </View>
             <Text style={styles.actionTitle}>Offer Services</Text>
             <Text style={styles.actionSubtitle}>Earn money</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Jobs/Services Toggle */}
+      <View style={styles.section}>
+        <View style={styles.toggleContainer}>
+          <TouchableOpacity
+            style={[styles.toggleButton, activeTab === 'all' && styles.activeToggle]}
+            onPress={() => setActiveTab('all')}
+          >
+            <Text style={[styles.toggleText, activeTab === 'all' && styles.activeText]}>
+              All ({filteredJobs.length + filteredServices.length})
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.toggleButton, activeTab === 'jobs' && styles.activeToggle]}
+            onPress={() => setActiveTab('jobs')}
+          >
+            <Text style={[styles.toggleText, activeTab === 'jobs' && styles.activeText]}>
+              Jobs ({filteredJobs.length})
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.toggleButton, activeTab === 'services' && styles.activeToggle]}
+            onPress={() => setActiveTab('services')}
+          >
+            <Text style={[styles.toggleText, activeTab === 'services' && styles.activeText]}>
+              Services ({filteredServices.length})
+            </Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -234,7 +305,9 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>
-              Jobs and Services ({items.length})
+              {activeTab === 'jobs' ? 'Job Requests' : 
+               activeTab === 'services' ? 'Services' : 
+               'Jobs and Services'} ({items.length})
             </Text>
             <TouchableOpacity>
               <Text style={styles.viewAllText}>View all</Text>
@@ -279,28 +352,36 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
                   </View>
                 )}
                 
-                <Text style={styles.itemDescription} numberOfLines={2}>{item.description}</Text>
+                <Text style={styles.itemDescription} numberOfLines={2}>{String(item.description || '')}</Text>
                 <View style={styles.itemMeta}>
-                  <Text style={styles.itemPrice}>
-                    {'budget' in item 
-                      ? `Budget: $${(item as any).budget}` 
-                      : `From $${(item as any).price}`
-                    }
-                  </Text>
-                  <Text style={styles.itemLocation}>
-                    {item.location === 'both' ? 'Both Islands' : 
-                     item.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
-                  </Text>
+                  <View style={styles.itemMetaItem}>
+                    <Text style={styles.itemPrice}>
+                      {'budget' in item 
+                        ? `Budget: $${String((item as any).budget || 0)}` 
+                        : `From $${String((item as any).price || 0)}`
+                      }
+                    </Text>
+                  </View>
+                  <View style={styles.itemMetaItem}>
+                    <Text style={styles.itemLocation}>
+                      {item.location === 'both' ? 'Both Islands' : 
+                       item.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
+                    </Text>
+                  </View>
                 </View>
                 <View style={styles.itemFooter}>
-                  <Text style={styles.itemDate}>
-                    {new Date((item as any).created_at).toLocaleDateString()}
-                  </Text>
-                  {'budget' in item && (
-                    <View style={styles.applicationsBadge}>
-                      <Text style={styles.applicationsText}>{(item as any).applications_count || 0} applications</Text>
-                    </View>
-                  )}
+                  <View style={styles.itemFooterItem}>
+                    <Text style={styles.itemDate}>
+                      {new Date((item as any).created_at || Date.now()).toLocaleDateString()}
+                    </Text>
+                  </View>
+                  <View style={styles.itemFooterItem}>
+                    {'budget' in item && (
+                      <View style={styles.applicationsBadge}>
+                        <Text style={styles.applicationsText}>{String((item as any).applications_count || 0)} applications</Text>
+                      </View>
+                    )}
+                  </View>
                 </View>
               </View>
               {item.images && item.images.length > 0 && (
@@ -315,7 +396,7 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
       {items.length === 0 && (
         <View style={styles.emptyState}>
           <Ionicons name="briefcase-outline" size={64} color="#ccc" />
-          <Text style={styles.emptyStateTitle}>No {category.name} Available</Text>
+          <Text style={styles.emptyStateTitle}>No {categoryName} Available</Text>
           <Text style={styles.emptyStateText}>
             There are currently no jobs or services in this category for {selectedIsland === 'both' ? 'both islands' : selectedIsland === 'st_kitts' ? 'St. Kitts' : 'Nevis'}.
           </Text>
@@ -360,8 +441,11 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
       )}
 
       <View style={styles.bottomSpacing} />
-    </ScrollView>
-  </SafeAreaView>
+      </>
+      )}
+
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
@@ -369,65 +453,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',
-  },
-  searchSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-  },
-  searchBar: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f5f5f5',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    marginRight: 12,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 16,
-    color: '#333',
-    marginLeft: 8,
-  },
-  filterButton: {
-    backgroundColor: '#8B4513',
-    borderRadius: 12,
-    padding: 12,
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  preferenceContainer: {
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-  },
-  toggleContainer: {
-    flexDirection: 'row',
-    backgroundColor: '#f8f9fa',
-    borderRadius: 12,
-    padding: 4,
-  },
-  toggleButton: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  activeToggle: {
-    backgroundColor: '#FF6B35',
-  },
-  toggleText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#666',
-  },
-  activeText: {
-    color: '#fff',
-    fontWeight: '700',
   },
   section: {
     paddingHorizontal: 20,
@@ -494,6 +519,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  itemFooterItem: {
+    flex: 1,
   },
   itemDate: {
     fontSize: 12,
@@ -671,6 +699,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  itemMetaItem: {
+    flex: 1,
+  },
   itemPrice: {
     fontSize: 16,
     fontWeight: '700',
@@ -767,5 +798,40 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+  },
+  toggleContainer: {
+    flexDirection: 'row',
+    backgroundColor: '#f8f9fa',
+    borderRadius: 12,
+    padding: 4,
+  },
+  toggleButton: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  activeToggle: {
+    backgroundColor: '#FF6B35',
+  },
+  toggleText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#666',
+  },
+  activeText: {
+    color: '#fff',
+    fontWeight: '700',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 60,
+  },
+  loadingText: {
+    fontSize: 16,
+    color: '#666',
+    fontWeight: '500',
   },
 });

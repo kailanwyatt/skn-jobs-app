@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "skn-jobs-app",
-    "slug": "skn-jobs-app",
+    "name": "SKN Jobs",
+    "slug": "skn-jobs",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -13,7 +13,14 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sknjobs",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "The app needs access to your photos to let you upload them to your profile.",
+        "NSCameraUsageDescription": "The app needs access to your camera to let you take photos for your profile.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -21,7 +28,15 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.sknjobs",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -30,9 +45,30 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "The app needs access to your photos to let you upload them to your profile."
+          "photosPermission": "The app needs access to your photos to let you upload them to your profile.",
+          "cameraPermission": "The app needs access to your camera to let you take photos for your profile."
         }
-      ]
-    ]
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#FF6B35",
+          "defaultChannel": "default"
+        }
+      ],
+      "expo-dev-client"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "5edb6321-974f-4fb4-a9f7-360f477d3efb"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/5edb6321-974f-4fb4-a9f7-360f477d3efb"
+    }
   }
 }

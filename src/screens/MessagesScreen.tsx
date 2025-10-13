@@ -101,7 +101,7 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({ navigation }) =>
       <View style={styles.conversationContent}>
         <View style={styles.conversationHeader}>
           <Text style={styles.userName}>
-            {decodeHtmlEntities(item.other_user?.name || 'Unknown User')}
+            {decodeHtmlEntities(String(item.other_user?.name || 'Unknown User'))}
           </Text>
           <Text style={styles.timestamp}>
             {formatTime(item.last_message_time)}
@@ -109,7 +109,7 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({ navigation }) =>
         </View>
         
         <Text style={styles.lastMessage} numberOfLines={2}>
-          {decodeHtmlEntities(item.last_message || 'No messages yet')}
+          {decodeHtmlEntities(String(item.last_message || 'No messages yet'))}
         </Text>
       </View>
       

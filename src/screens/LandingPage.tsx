@@ -34,7 +34,7 @@ interface LandingPageProps {
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
-  const { selectedIsland, services, jobs, categories, loading, user, isAuthenticated } = useApp();
+  const { selectedIsland, services, jobs, categories, loading } = useApp();
 
   const filteredServices = services.filter(service => {
     if (selectedIsland === 'both') return true;
@@ -54,14 +54,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false}>
       {/* Header with User Greeting */}
-      <Header 
-        navigation={navigation}
-        showNotifications={true}
-        showProfile={true}
-        userName={isAuthenticated && user ? user.display_name || user.first_name || 'User' : 'Guest'}
-        userImage={isAuthenticated && user && user.avatar_url ? user.avatar_url : 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60'}
-        showGoBack={false}
-      />
+      <Header navigation={navigation} />
 
       {/* Island Toggle */}
       <IslandToggle />
@@ -91,7 +84,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
               <View style={styles.categoryIcon}>
                 <Ionicons name="briefcase-outline" size={24} color="#2E7D32" />
               </View>
-              <Text style={styles.categoryName}>{decodeHtmlEntities(category.name)}</Text>
+              <Text style={styles.categoryName}>{decodeHtmlEntities(String(category.name || ''))}</Text>
             </TouchableOpacity>
           ))}
           </ScrollView>
@@ -150,8 +143,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
             })}
           >
             <View style={styles.jobContent}>
-              <Text style={styles.jobTitle} numberOfLines={2}>{decodeHtmlEntities(job.title)}</Text>
-              <Text style={styles.jobDescription} numberOfLines={2}>{decodeHtmlEntities(job.description)}</Text>
+              <Text style={styles.jobTitle} numberOfLines={2}>{decodeHtmlEntities(String(job.title || ''))}</Text>
+              <Text style={styles.jobDescription} numberOfLines={2}>{decodeHtmlEntities(String(job.description || ''))}</Text>
               <View style={styles.jobMeta}>
                 <View style={styles.jobBudget}>
                   <Ionicons name="cash-outline" size={16} color="#2E7D32" />
@@ -207,7 +200,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
                 <View style={styles.servicePrice}>
                   <Ionicons name="cash-outline" size={16} color="#2E7D32" />
                   <Text style={styles.priceText}>
-                    ${(service as any).price} {(service as any).price_type === 'hourly' ? '/hour' : ''}
+                    
+                    {typeof (service as any).price === 'number' || !isNaN(parseFloat((service as any).price))
+                      ? `$${(service as any).price}`
+                      : (service as any).price
+                    }
+                    {(service as any).price_type === 'hourly' ? '/hour' : ''}
                   </Text>
                 </View>
               </View>

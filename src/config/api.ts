@@ -2,8 +2,8 @@
 export const API_CONFIG = {
   // Development
   DEVELOPMENT: {
-    BASE_URL: 'http://127.0.0.1:10052/wp-json/skn-jobs/v1',
-    JWT_AUTH_URL: 'http://127.0.0.1:10052/wp-json/jwt-auth/v1',
+    BASE_URL: 'https://sknjobs.com/wp-json/skn-jobs/v1',
+    JWT_AUTH_URL: 'https://sknjobs.com/wp-json/jwt-auth/v1',
     TIMEOUT: 10000,
   },
   
@@ -21,7 +21,15 @@ export const API_CONFIG = {
 // Get current API configuration
 export const getCurrentApiConfig = () => {
   const currentEnv = API_CONFIG.CURRENT as 'DEVELOPMENT' | 'PRODUCTION';
-  return API_CONFIG[currentEnv];
+  const config = API_CONFIG[currentEnv];
+  
+  // Ensure we always have a valid base URL
+  if (!config.BASE_URL || config.BASE_URL.includes('undefined')) {
+    console.warn('Invalid BASE_URL detected, falling back to development config');
+    return API_CONFIG.DEVELOPMENT;
+  }
+  
+  return config;
 };
 
 // API endpoints
@@ -30,6 +38,7 @@ export const API_ENDPOINTS = {
     LOGIN: '/auth/login',
     REGISTER: '/auth/register',
     REFRESH: '/auth/refresh',
+    LOGOUT: '/auth/logout',
     SEND_OTP: '/auth/send-otp',
     VERIFY_OTP: '/auth/verify-otp',
     RESEND_OTP: '/auth/resend-otp',
@@ -39,8 +48,8 @@ export const API_ENDPOINTS = {
     ME: '/auth/me',
   },
   USERS: {
-    LIST: '/users',
-    DETAIL: (id: string) => `/users/${id}`,
+    LIST: '/workers',
+    DETAIL: (id: string) => `/workers/${id}`,
     UPDATE: (id: string) => `/users/${id}`,
     BAN: (id: string) => `/users/${id}/ban`,
     UNBAN: (id: string) => `/users/${id}/unban`,
@@ -102,10 +111,6 @@ export const API_ENDPOINTS = {
     SEND_MESSAGE: '/chat/messages',
   },
   UPLOAD: '/upload',
-  USERS: {
-    BAN: (id: string) => `/users/${id}/ban`,
-    UNBAN: (id: string) => `/users/${id}/unban`,
-  },
   JOB_BANNING: {
     BAN_USER: (jobId: string, userId: string) => `/jobs/${jobId}/ban-user/${userId}`,
     UNBAN_USER: (jobId: string, userId: string) => `/jobs/${jobId}/unban-user/${userId}`,

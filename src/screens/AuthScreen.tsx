@@ -82,10 +82,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
       Alert.alert('Error', 'Please enter your name');
       return;
     }
-    if (!email.trim()) {
-      Alert.alert('Error', 'Please enter your email');
-      return;
-    }
     if (!password.trim()) {
       Alert.alert('Error', 'Please enter a password');
       return;
@@ -377,7 +373,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
               </View>
 
               <View style={styles.inputContainer}>
-                <Text style={styles.label}>Email Address</Text>
+                <Text style={styles.label}>Email Address (optional)</Text>
                 <TextInput
                   style={styles.input}
                   placeholder="Enter your email"

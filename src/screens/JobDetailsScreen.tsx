@@ -208,7 +208,10 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
               </Text>
               <View style={styles.clientStats}>
                 <Text style={styles.clientJobs}>
-                  0 jobs posted
+                  {job.client.jobs_count || 0} jobs posted
+                </Text>
+                <Text style={styles.clientJoined}>
+                  Joined {job.client.joined_date ? new Date(job.client.joined_date).toLocaleDateString() : 'Unknown'}
                 </Text>
               </View>
             </View>
@@ -265,9 +268,6 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
         <View style={styles.actionButtons}>
           <TouchableOpacity style={styles.applyButton} onPress={handleApplyJob}>
             <Text style={styles.applyButtonText}>Apply for Job</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.profileButton} onPress={handleViewClientProfile}>
-            <Text style={styles.profileButtonText}>View Profile</Text>
           </TouchableOpacity>
         </View>
 
@@ -407,13 +407,18 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   clientStats: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
   },
   clientJobs: {
     fontSize: 14,
     color: '#666',
     fontWeight: '500',
+  },
+  clientJoined: {
+    fontSize: 12,
+    color: '#999',
+    marginTop: 2,
   },
   detailsList: {
     backgroundColor: '#fff',

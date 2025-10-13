@@ -115,8 +115,8 @@ export const CreateServiceScreen: React.FC<CreateServiceScreenProps> = ({ naviga
   };
 
   const handleCreateService = async () => {
-    if (!title.trim() || !description.trim() || !price.trim()) {
-      Alert.alert('Error', 'Please fill in all required fields');
+    if (!title.trim() || !description.trim()) {
+      Alert.alert('Error', 'Please fill in title and description');
       return;
     }
 
@@ -139,7 +139,7 @@ export const CreateServiceScreen: React.FC<CreateServiceScreenProps> = ({ naviga
       const result = await createService({
         title,
         description,
-        price: parseFloat(price),
+        price: price.trim() ? price : '', // Send empty string if no price
         category: selectedCategory,
         location: selectedLocation,
         price_type: 'fixed',
@@ -192,13 +192,12 @@ export const CreateServiceScreen: React.FC<CreateServiceScreenProps> = ({ naviga
         </View>
 
         <View style={styles.formGroup}>
-          <Text style={styles.label}>Price *</Text>
+          <Text style={styles.label}>Price (Optional)</Text>
           <TextInput
             style={styles.input}
-            placeholder="Enter your price (e.g., 50)"
+            placeholder="Enter your price (e.g., 50) or leave empty"
             value={price}
             onChangeText={setPrice}
-            keyboardType="numeric"
           />
         </View>
 
@@ -281,11 +280,11 @@ export const CreateServiceScreen: React.FC<CreateServiceScreenProps> = ({ naviga
                 <TouchableOpacity
                   style={styles.categoryItem}
                   onPress={() => {
-                    setSelectedCategory(item.name);
+                    setSelectedCategory(item.name.replace(/&amp;/g, '&'));
                     setShowCategoryModal(false);
                   }}
                 >
-                  <Text style={styles.categoryItemText}>{item.name}</Text>
+                  <Text style={styles.categoryItemText}>{String(item.name || '').replace(/&amp;/g, '&')}</Text>
                   {selectedCategory === item.name && (
                     <Ionicons name="checkmark" size={20} color="#FF6B35" />
                   )}

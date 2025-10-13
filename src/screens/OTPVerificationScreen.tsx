@@ -258,7 +258,7 @@ export const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
             <Text style={styles.title}>{getHeaderTitle()}</Text>
             <Text style={styles.subtitle}>{getHeaderSubtitle()}</Text>
 
-            <Text style={styles.phoneNumber}>+1 {phoneNumber}</Text>
+            <Text style={styles.phoneNumber}>{phoneNumber}</Text>
 
             {/* OTP Input */}
             <View style={styles.otpContainer}>

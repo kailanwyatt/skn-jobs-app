@@ -3,6 +3,7 @@ import { Island, User, Service, Job, Category } from '../types';
 import { StorageService } from '../services/storage';
 import { apiService } from '../services/apiService';
 import { otpService } from '../services/otpService';
+import NotificationService from '../services/notificationService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 interface AppContextType {
@@ -32,6 +33,8 @@ interface AppContextType {
   refreshJobs: () => Promise<void>;
   refreshUsers: () => Promise<void>;
   refreshCategories: () => Promise<void>;
+  getServicesByCategory: (categoryId: string) => Promise<Service[]>;
+  getJobsByCategory: (categoryId: string) => Promise<Job[]>;
   login: (email: string, password: string) => Promise<{ pendingApplication: { success: boolean; message: string } | null; token: string; user: User }>;
   register: (userData: any) => Promise<{ pendingApplication: { success: boolean; message: string } | null; token: string; user: User }>;
   logout: () => Promise<void>;
@@ -108,6 +111,13 @@ interface AppContextType {
   // Debug methods
   healthCheck: () => Promise<{ success: boolean; message: string; endpoints?: any }>;
   testEndpoint: (endpoint: string, method?: string) => Promise<{ success: boolean; message: string; status?: number }>;
+  
+  // Notification methods
+  registerForPushNotifications: () => Promise<string | null>;
+  sendPushTokenToBackend: (token: string) => Promise<boolean>;
+  scheduleLocalNotification: (title: string, body: string, data?: any) => Promise<string>;
+  getNotificationPermissions: () => Promise<any>;
+  requestNotificationPermissions: () => Promise<any>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -134,6 +144,9 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     users: false,
     categories: false,
   });
+
+  // Notification service instance
+  const notificationService = NotificationService.getInstance();
 
   // API methods
   const refreshServices = async () => {
@@ -197,6 +210,34 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     }
   };
 
+  const getServicesByCategory = async (categoryId: string): Promise<Service[]> => {
+    try {
+      const data = await apiService.getServices({ 
+        category: categoryId,
+        location: selectedIsland === 'both' ? undefined : selectedIsland,
+        per_page: 100,
+      });
+      return data;
+    } catch (error) {
+      console.error('Failed to fetch services by category:', error);
+      return [];
+    }
+  };
+
+  const getJobsByCategory = async (categoryId: string): Promise<Job[]> => {
+    try {
+      const data = await apiService.getJobs({ 
+        category: categoryId,
+        location: selectedIsland === 'both' ? undefined : selectedIsland,
+        per_page: 100,
+      });
+      return data;
+    } catch (error) {
+      console.error('Failed to fetch jobs by category:', error);
+      return [];
+    }
+  };
+
   const handlePendingApplication = async () => {
     try {
       console.log('AppContext: handlePendingApplication called');
@@ -229,6 +270,68 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     }
   };
 
+  const handlePendingService = async () => {
+    try {
+      console.log('AppContext: handlePendingService called');
+      const pendingService = await AsyncStorage.getItem('serviceDraft');
+      console.log('AppContext: Pending service data:', pendingService);
+      
+      if (pendingService) {
+        const serviceData = JSON.parse(pendingService);
+        console.log('AppContext: Parsed service data:', serviceData);
+        
+        // Remove timestamp and other non-API fields
+        const { timestamp, ...cleanServiceData } = serviceData;
+        
+        const result = await createService(cleanServiceData);
+        
+        console.log('AppContext: Service submission result:', result);
+        
+        if (result.success) {
+          // Clear the pending service
+          await AsyncStorage.removeItem('serviceDraft');
+          console.log('AppContext: Pending service cleared');
+          return { success: true, message: 'Your service has been automatically submitted!' };
+        }
+      }
+      return null;
+    } catch (error) {
+      console.error('Failed to submit pending service:', error);
+      return null;
+    }
+  };
+
+  const handlePendingJob = async () => {
+    try {
+      console.log('AppContext: handlePendingJob called');
+      const pendingJob = await AsyncStorage.getItem('jobDraft');
+      console.log('AppContext: Pending job data:', pendingJob);
+      
+      if (pendingJob) {
+        const jobData = JSON.parse(pendingJob);
+        console.log('AppContext: Parsed job data:', jobData);
+        
+        // Remove timestamp and other non-API fields
+        const { timestamp, ...cleanJobData } = jobData;
+        
+        const result = await createJob(cleanJobData);
+        
+        console.log('AppContext: Job submission result:', result);
+        
+        if (result.success) {
+          // Clear the pending job
+          await AsyncStorage.removeItem('jobDraft');
+          console.log('AppContext: Pending job cleared');
+          return { success: true, message: 'Your job has been automatically submitted!' };
+        }
+      }
+      return null;
+    } catch (error) {
+      console.error('Failed to submit pending job:', error);
+      return null;
+    }
+  };
+
   const login = async (email: string, password: string) => {
     try {
       const response = await apiService.login(email, password);
@@ -238,8 +341,14 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       await StorageService.setUserToken(response.token);
       await StorageService.setUserData(response.user);
       
-      // Check for pending application
-      const pendingResult = await handlePendingApplication();
+      // Check for pending application, service, and job
+      const pendingApplicationResult = await handlePendingApplication();
+      const pendingServiceResult = await handlePendingService();
+      const pendingJobResult = await handlePendingJob();
+      
+      // Return the first non-null result (application, service, or job)
+      const pendingResult = pendingApplicationResult || pendingServiceResult || pendingJobResult;
+      
       return { ...response, pendingApplication: pendingResult };
     } catch (error) {
       console.error('Login failed:', error);
@@ -256,8 +365,14 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       await StorageService.setUserToken(response.token);
       await StorageService.setUserData(response.user);
       
-      // Check for pending application
-      const pendingResult = await handlePendingApplication();
+      // Check for pending application, service, and job
+      const pendingApplicationResult = await handlePendingApplication();
+      const pendingServiceResult = await handlePendingService();
+      const pendingJobResult = await handlePendingJob();
+      
+      // Return the first non-null result (application, service, or job)
+      const pendingResult = pendingApplicationResult || pendingServiceResult || pendingJobResult;
+      
       return { ...response, pendingApplication: pendingResult };
     } catch (error) {
       console.error('Registration failed:', error);
@@ -284,6 +399,14 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
         setIsAuthenticated(true);
         await StorageService.setUserToken(result.token);
         await StorageService.setUserData(result.user);
+        
+        // Check for pending application and service
+        const pendingApplicationResult = await handlePendingApplication();
+        const pendingServiceResult = await handlePendingService();
+        
+        // Return the first non-null result (either application or service)
+        const pendingResult = pendingApplicationResult || pendingServiceResult;
+        return { ...result, pendingApplication: pendingResult };
       }
       return result;
     } catch (error) {
@@ -306,10 +429,14 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
         await StorageService.setUserToken(result.token);
         await StorageService.setUserData(result.user);
         
-        // Check for pending application
-        console.log('AppContext: Checking for pending application');
-        const pendingResult = await handlePendingApplication();
-        console.log('AppContext: Pending application result:', pendingResult);
+        // Check for pending application and service
+        console.log('AppContext: Checking for pending application and service');
+        const pendingApplicationResult = await handlePendingApplication();
+        const pendingServiceResult = await handlePendingService();
+        
+        // Return the first non-null result (either application or service)
+        const pendingResult = pendingApplicationResult || pendingServiceResult;
+        console.log('AppContext: Pending result:', pendingResult);
         return { ...result, pendingApplication: pendingResult };
       } else {
         console.log('AppContext: OTP verification failed or missing token/user');
@@ -369,7 +496,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   const createService = async (serviceData: {
     title: string;
     description: string;
-    price: number;
+    price: string | number;
     category?: string;
     location: string;
     price_type?: string;
@@ -706,6 +833,58 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     }
   };
 
+  // Notification methods
+  const registerForPushNotifications = async (): Promise<string | null> => {
+    try {
+      const token = await notificationService.registerForPushNotifications();
+      if (token && user) {
+        await sendPushTokenToBackend(token);
+      }
+      return token;
+    } catch (error) {
+      console.error('Failed to register for push notifications:', error);
+      return null;
+    }
+  };
+
+  const sendPushTokenToBackend = async (token: string): Promise<boolean> => {
+    try {
+      if (!user) return false;
+      const authToken = await StorageService.getUserToken();
+      return await notificationService.sendTokenToBackend(token, user.id.toString(), authToken || undefined);
+    } catch (error) {
+      console.error('Failed to send push token to backend:', error);
+      return false;
+    }
+  };
+
+  const scheduleLocalNotification = async (title: string, body: string, data?: any): Promise<string> => {
+    try {
+      return await notificationService.scheduleLocalNotification({ title, body, data });
+    } catch (error) {
+      console.error('Failed to schedule local notification:', error);
+      throw error;
+    }
+  };
+
+  const getNotificationPermissions = async () => {
+    try {
+      return await notificationService.getPermissionsStatus();
+    } catch (error) {
+      console.error('Failed to get notification permissions:', error);
+      return { status: 'undetermined' };
+    }
+  };
+
+  const requestNotificationPermissions = async () => {
+    try {
+      return await notificationService.requestPermissions();
+    } catch (error) {
+      console.error('Failed to request notification permissions:', error);
+      return { status: 'denied' };
+    }
+  };
+
   // Load preferences from storage on app start
   useEffect(() => {
     const loadPreferences = async () => {
@@ -741,6 +920,29 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     }
   }, [isAuthenticated]);
 
+  // Register for push notifications when user is authenticated
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      const registerNotifications = async () => {
+        try {
+          const permissions = await getNotificationPermissions();
+          if (permissions.status === 'granted') {
+            await registerForPushNotifications();
+          } else if (permissions.status === 'undetermined') {
+            const newPermissions = await requestNotificationPermissions();
+            if (newPermissions.status === 'granted') {
+              await registerForPushNotifications();
+            }
+          }
+        } catch (error) {
+          console.error('Failed to register for push notifications:', error);
+        }
+      };
+
+      registerNotifications();
+    }
+  }, [isAuthenticated, user]);
+
   const setSelectedIsland = async (island: Island) => {
     setSelectedIslandState(island);
     await StorageService.setIslandPreference(island);
@@ -768,6 +970,8 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     refreshJobs,
     refreshUsers,
     refreshCategories,
+    getServicesByCategory,
+    getJobsByCategory,
     login,
     register,
     logout,
@@ -811,6 +1015,13 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     // Debug methods
     healthCheck,
     testEndpoint,
+    
+    // Notification methods
+    registerForPushNotifications,
+    sendPushTokenToBackend,
+    scheduleLocalNotification,
+    getNotificationPermissions,
+    requestNotificationPermissions,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

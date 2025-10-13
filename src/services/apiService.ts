@@ -3,11 +3,14 @@ import { getCurrentApiConfig, API_ENDPOINTS } from '../config/api';
 
 const API_BASE_URL = getCurrentApiConfig().BASE_URL;
 
+console.log('API Service initialized with base URL:', API_BASE_URL);
+
 class ApiService {
   private baseUrl: string;
   private token: string | null = null;
 
   constructor(baseUrl: string = API_BASE_URL) {
+    console.log('ApiService constructor called with baseUrl:', baseUrl);
     this.baseUrl = baseUrl;
   }
 
@@ -35,6 +38,12 @@ class ApiService {
     options: RequestInit = {}
   ): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`;
+    
+    console.log('API Request URL construction:', {
+      baseUrl: this.baseUrl,
+      endpoint: endpoint,
+      finalUrl: url
+    });
     
     const config: RequestInit = {
       ...options,
@@ -245,6 +254,38 @@ class ApiService {
     }
   }
 
+  async logout(): Promise<{ success: boolean; message: string }> {
+    try {
+      // Clear the token locally first
+      this.token = null;
+      
+      // Optionally call a logout endpoint if it exists
+      try {
+        const response = await this.request<any>(API_ENDPOINTS.AUTH.LOGOUT, {
+          method: 'POST',
+        });
+        
+        return {
+          success: response.success || true,
+          message: response.message || 'Logged out successfully',
+        };
+      } catch (endpointError) {
+        // If logout endpoint doesn't exist or fails, that's okay
+        // Logout is mainly a client-side operation
+        console.log('Logout endpoint not available or failed, proceeding with local logout');
+        return {
+          success: true,
+          message: 'Logged out successfully',
+        };
+      }
+    } catch (error) {
+      console.error('Logout failed:', error);
+      // Even if logout fails, we should still clear the token
+      this.token = null;
+      throw new Error(`Logout Error: ${error}`);
+    }
+  }
+
   // Data fetching methods
   async getServices(): Promise<Service[]> {
     try {
@@ -358,7 +399,7 @@ class ApiService {
   async createService(serviceData: {
     title: string;
     description: string;
-    price: number;
+    price: string | number;
     category?: string;
     location: string;
     price_type?: string;

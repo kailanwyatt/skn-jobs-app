@@ -152,7 +152,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({ navigation, route }) => 
             </View>
             <View style={styles.userDetails}>
               <Text style={styles.headerName}>
-                {decodeHtmlEntities(otherUser.name || 'Unknown User')}
+                {decodeHtmlEntities(String(otherUser.name || 'Unknown User'))}
               </Text>
               <Text style={styles.headerStatus}>Active now</Text>
             </View>
@@ -229,7 +229,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({ navigation, route }) => 
                       styles.messageText,
                       isMyMessage ? styles.myMessageText : styles.otherMessageText,
                     ]}>
-                      {decodeHtmlEntities(messageContent)}
+                      {decodeHtmlEntities(String(messageContent || ''))}
                     </Text>
                     
                     {isLastInGroup && (

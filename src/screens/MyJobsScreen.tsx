@@ -134,7 +134,7 @@ export const MyJobsScreen: React.FC<MyJobsScreenProps> = ({ navigation }) => {
     >
       <View style={styles.jobHeader}>
         <Text style={styles.jobTitle} numberOfLines={2}>
-          {decodeHtmlEntities(item.title)}
+          {decodeHtmlEntities(String(item.title || ''))}
         </Text>
         <View style={styles.jobActions}>
           <TouchableOpacity 
@@ -170,7 +170,7 @@ export const MyJobsScreen: React.FC<MyJobsScreenProps> = ({ navigation }) => {
       </View>
       
       <Text style={styles.jobDescription} numberOfLines={3}>
-        {decodeHtmlEntities(item.description)}
+        {decodeHtmlEntities(String(item.description || ''))}
       </Text>
       
       <View style={styles.jobMeta}>

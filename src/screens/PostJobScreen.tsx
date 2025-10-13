@@ -285,11 +285,11 @@ export const PostJobScreen: React.FC<PostJobScreenProps> = ({ navigation }) => {
                 <TouchableOpacity
                   style={styles.categoryItem}
                   onPress={() => {
-                    setSelectedCategory(item.name);
+                    setSelectedCategory(item.name.replace(/&amp;/g, '&'));
                     setShowCategoryModal(false);
                   }}
                 >
-                  <Text style={styles.categoryItemText}>{item.name}</Text>
+                  <Text style={styles.categoryItemText}>{String(item.name || '').replace(/&amp;/g, '&')}</Text>
                   {selectedCategory === item.name && (
                     <Ionicons name="checkmark" size={20} color="#FF6B35" />
                   )}
