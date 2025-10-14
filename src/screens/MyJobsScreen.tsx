@@ -43,16 +43,10 @@ export const MyJobsScreen: React.FC<MyJobsScreenProps> = ({ navigation }) => {
   };
 
   const handleEditJob = (job: any) => {
-    Alert.alert(
-      'Edit Job',
-      'What would you like to edit?',
-      [
-        { text: 'Title', onPress: () => console.log('Edit title for job:', job.id) },
-        { text: 'Description', onPress: () => console.log('Edit description for job:', job.id) },
-        { text: 'Budget', onPress: () => console.log('Edit budget for job:', job.id) },
-        { text: 'Cancel', style: 'cancel' }
-      ]
-    );
+    navigation.navigate('EditJob', {
+      jobId: job.id,
+      job: job
+    });
   };
 
   const handleDeleteJob = (job: any) => {

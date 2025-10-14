@@ -266,10 +266,19 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
         const serviceData = JSON.parse(pendingService);
         console.log('AppContext: Parsed service data:', serviceData);
         
-        // Remove timestamp and other non-API fields
-        const { timestamp, ...cleanServiceData } = serviceData;
+        // Remove timestamp and other non-API fields, and transform field names
+        const { timestamp, selectedCategory, selectedCategoryName, selectedLocation, ...cleanServiceData } = serviceData;
         
-        const result = await createService(cleanServiceData);
+        // Transform field names to match API expectations
+        const transformedServiceData = {
+          ...cleanServiceData,
+          category: selectedCategory,
+          location: selectedLocation,
+        };
+        
+        console.log('AppContext: Transformed service data:', transformedServiceData);
+        
+        const result = await createService(transformedServiceData);
         
         console.log('AppContext: Service submission result:', result);
         
@@ -297,10 +306,19 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
         const jobData = JSON.parse(pendingJob);
         console.log('AppContext: Parsed job data:', jobData);
         
-        // Remove timestamp and other non-API fields
-        const { timestamp, ...cleanJobData } = jobData;
+        // Remove timestamp and other non-API fields, and transform field names
+        const { timestamp, selectedCategory, selectedCategoryName, selectedLocation, ...cleanJobData } = jobData;
         
-        const result = await createJob(cleanJobData);
+        // Transform field names to match API expectations
+        const transformedJobData = {
+          ...cleanJobData,
+          category: selectedCategory,
+          location: selectedLocation,
+        };
+        
+        console.log('AppContext: Transformed job data:', transformedJobData);
+        
+        const result = await createJob(transformedJobData);
         
         console.log('AppContext: Job submission result:', result);
         

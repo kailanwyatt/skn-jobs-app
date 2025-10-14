@@ -398,9 +398,28 @@ class ApiService {
     images?: string[];
   }): Promise<{ success: boolean; job: Job; message: string }> {
     try {
+      // Upload images first if they exist
+      let uploadedImageUrls: string[] = [];
+      if (jobData.images && jobData.images.length > 0) {
+        uploadedImageUrls = await this.uploadImages(jobData.images);
+      }
+
+      // Transform the data to match WordPress API expectations
+      const transformedData = {
+        title: jobData.title,
+        content: jobData.description, // API expects 'content', not 'description'
+        budget: jobData.budget,
+        category: jobData.category,
+        location: jobData.location,
+        budget_type: jobData.budget_type,
+        deadline: jobData.deadline,
+        urgency: jobData.urgency,
+        images: uploadedImageUrls, // Use uploaded image URLs
+      };
+
       const response = await this.request<any>(API_ENDPOINTS.JOBS.CREATE, {
         method: 'POST',
-        body: JSON.stringify(jobData),
+        body: JSON.stringify(transformedData),
       });
 
       if (response.success) {
@@ -428,9 +447,26 @@ class ApiService {
     images?: string[];
   }): Promise<{ success: boolean; service: Service; message: string }> {
     try {
+      // Upload images first if they exist
+      let uploadedImageUrls: string[] = [];
+      if (serviceData.images && serviceData.images.length > 0) {
+        uploadedImageUrls = await this.uploadImages(serviceData.images);
+      }
+
+      // Transform the data to match WordPress API expectations
+      const transformedData = {
+        title: serviceData.title,
+        content: serviceData.description, // API expects 'content', not 'description'
+        price: serviceData.price,
+        category: serviceData.category,
+        location: serviceData.location,
+        price_type: serviceData.price_type,
+        images: uploadedImageUrls, // Use uploaded image URLs
+      };
+
       const response = await this.request<any>(API_ENDPOINTS.SERVICES.CREATE, {
         method: 'POST',
-        body: JSON.stringify(serviceData),
+        body: JSON.stringify(transformedData),
       });
 
       if (response.success) {
@@ -450,9 +486,28 @@ class ApiService {
 
   async updateJob(jobId: string, jobData: any): Promise<{ success: boolean; job: Job; message: string }> {
     try {
+      // Upload images first if they exist
+      let uploadedImageUrls: string[] = [];
+      if (jobData.images && jobData.images.length > 0) {
+        uploadedImageUrls = await this.uploadImages(jobData.images);
+      }
+
+      // Transform the data to match WordPress API expectations
+      const transformedData = {
+        title: jobData.title,
+        content: jobData.description, // API expects 'content', not 'description'
+        budget: jobData.budget,
+        category: jobData.category,
+        location: jobData.location,
+        budget_type: jobData.budget_type,
+        deadline: jobData.deadline,
+        urgency: jobData.urgency,
+        images: uploadedImageUrls, // Use uploaded image URLs
+      };
+
       const response = await this.request<any>(API_ENDPOINTS.JOBS.UPDATE(jobId), {
         method: 'PUT',
-        body: JSON.stringify(jobData),
+        body: JSON.stringify(transformedData),
       });
 
       if (response.success) {
@@ -488,9 +543,26 @@ class ApiService {
 
   async updateService(serviceId: string, serviceData: any): Promise<{ success: boolean; service: Service; message: string }> {
     try {
+      // Upload images first if they exist
+      let uploadedImageUrls: string[] = [];
+      if (serviceData.images && serviceData.images.length > 0) {
+        uploadedImageUrls = await this.uploadImages(serviceData.images);
+      }
+
+      // Transform the data to match WordPress API expectations
+      const transformedData = {
+        title: serviceData.title,
+        content: serviceData.description, // API expects 'content', not 'description'
+        price: serviceData.price,
+        category: serviceData.category,
+        location: serviceData.location,
+        price_type: serviceData.price_type,
+        images: uploadedImageUrls, // Use uploaded image URLs
+      };
+
       const response = await this.request<any>(API_ENDPOINTS.SERVICES.UPDATE(serviceId), {
         method: 'PUT',
-        body: JSON.stringify(serviceData),
+        body: JSON.stringify(transformedData),
       });
 
       if (response.success) {
@@ -527,9 +599,24 @@ class ApiService {
   // User profile management
   async updateUserProfile(profileData: any): Promise<{ success: boolean; user: User; message: string }> {
     try {
+      // Upload profile photo first if it exists
+      let profilePhotoUrl: string | null = null;
+      if (profileData.profile_photo) {
+        const uploadedUrls = await this.uploadImages([profileData.profile_photo]);
+        if (uploadedUrls.length > 0) {
+          profilePhotoUrl = uploadedUrls[0];
+        }
+      }
+
+      // Transform the data to include uploaded profile photo URL
+      const transformedData = {
+        ...profileData,
+        profile_photo: profilePhotoUrl,
+      };
+
       const response = await this.request<any>(API_ENDPOINTS.PROFILE.UPDATE, {
         method: 'PUT',
-        body: JSON.stringify(profileData),
+        body: JSON.stringify(transformedData),
       });
 
       if (response.success) {
@@ -889,6 +976,107 @@ class ApiService {
     } catch (error) {
       console.error('API Request failed:', error);
       throw new Error(`API Error: ${error}`);
+    }
+  }
+
+  /**
+   * Upload multiple images to WordPress media library
+   */
+  async uploadImages(imageUris: string[]): Promise<string[]> {
+    const uploadedUrls: string[] = [];
+    
+    for (const imageUri of imageUris) {
+      try {
+        const uploadedUrl = await this.uploadSingleImage(imageUri);
+        if (uploadedUrl) {
+          uploadedUrls.push(uploadedUrl);
+        }
+      } catch (error) {
+        console.error('Failed to upload image:', imageUri, error);
+        // Continue with other images even if one fails
+      }
+    }
+    
+    return uploadedUrls;
+  }
+
+  /**
+   * Test upload endpoint (for debugging)
+   */
+  async testUpload(imageUri: string): Promise<any> {
+    try {
+      const formData = new FormData();
+      
+      const file = {
+        uri: imageUri,
+        type: 'image/jpeg',
+        name: `test_image_${Date.now()}.jpg`,
+      } as any;
+      
+      console.log('Testing upload with file:', file);
+      formData.append('file', file);
+      
+      const response = await fetch(`${this.getBaseUrl()}/upload-test`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.token}`,
+        },
+        body: formData,
+      });
+
+      const data = await response.json();
+      console.log('Test upload response:', data);
+      return data;
+    } catch (error) {
+      console.error('Test upload failed:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Upload a single image to WordPress media library
+   */
+  async uploadSingleImage(imageUri: string): Promise<string | null> {
+    try {
+      // Create FormData for file upload
+      const formData = new FormData();
+      
+      // For React Native, we need to create a file object
+      const file = {
+        uri: imageUri,
+        type: 'image/jpeg', // Default type, could be improved by detecting actual type
+        name: `image_${Date.now()}.jpg`,
+      } as any;
+      
+      console.log('Uploading file:', file);
+      formData.append('file', file);
+      
+      const response = await fetch(`${this.getBaseUrl()}${API_ENDPOINTS.UPLOAD}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.token}`,
+          // Don't set Content-Type - let fetch handle it automatically for FormData
+        },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Upload response error:', response.status, errorText);
+        throw new Error(`Upload failed: ${response.status} - ${errorText}`);
+      }
+
+      const data = await response.json();
+      console.log('Upload response data:', data);
+      
+      if (data.success && data.data && data.data.url) {
+        return data.data.url;
+      } else {
+        throw new Error(data.message || 'Upload failed');
+      }
+    } catch (error) {
+      console.error('Image upload failed:', error);
+      return null;
     }
   }
 

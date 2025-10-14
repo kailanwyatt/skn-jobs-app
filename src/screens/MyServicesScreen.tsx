@@ -43,16 +43,10 @@ export const MyServicesScreen: React.FC<MyServicesScreenProps> = ({ navigation }
   };
 
   const handleEditService = (service: any) => {
-    Alert.alert(
-      'Edit Service',
-      'What would you like to edit?',
-      [
-        { text: 'Title', onPress: () => console.log('Edit title for service:', service.id) },
-        { text: 'Description', onPress: () => console.log('Edit description for service:', service.id) },
-        { text: 'Price', onPress: () => console.log('Edit price for service:', service.id) },
-        { text: 'Cancel', style: 'cancel' }
-      ]
-    );
+    navigation.navigate('EditService', {
+      serviceId: service.id,
+      service: service
+    });
   };
 
   const handleDeleteService = (service: any) => {
@@ -254,14 +248,6 @@ export const MyServicesScreen: React.FC<MyServicesScreenProps> = ({ navigation }
           </View>
         }
       />
-
-      {/* Coming Soon Notice */}
-      <View style={styles.noticeContainer}>
-        <Ionicons name="information-circle" size={24} color="#FF6B35" />
-        <Text style={styles.noticeText}>
-          Advanced service management features are coming soon! You'll be able to edit services, manage bookings, and track service performance.
-        </Text>
-      </View>
     </View>
   );
 };

@@ -40,6 +40,8 @@ import { SearchResultsScreen } from './src/screens/SearchResultsScreen';
 import { ApplyJobScreen } from './src/screens/ApplyJobScreen';
 import { ApplicationsScreen } from './src/screens/ApplicationsScreen';
 import { MyApplicationsScreen } from './src/screens/MyApplicationsScreen';
+import { EditJobScreen } from './src/screens/EditJobScreen';
+import { EditServiceScreen } from './src/screens/EditServiceScreen';
 
 // Components
 import { IslandToggle } from './src/components/IslandToggle';
@@ -354,6 +356,20 @@ const AppNavigator = () => {
       <Stack.Screen
         name="MyApplications"
         component={MyApplicationsScreen as any}
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="EditJob"
+        component={EditJobScreen}
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="EditService"
+        component={EditServiceScreen}
         options={{
           headerShown: false,
         }}
