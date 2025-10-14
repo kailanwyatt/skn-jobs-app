@@ -47,6 +47,9 @@ import { EditServiceScreen } from './src/screens/EditServiceScreen';
 import { IslandToggle } from './src/components/IslandToggle';
 import NotificationHandler from './src/components/NotificationHandler';
 
+// Services
+import DeepLinkService from './src/services/deepLinkService';
+
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
@@ -390,6 +393,7 @@ const LoadingScreen = () => (
 const AppContent = () => {
   const [isLoading, setIsLoading] = useState(true);
   const { isAuthenticated, user } = useApp();
+  const deepLinkService = DeepLinkService.getInstance();
 
   useEffect(() => {
     // Simulate loading time
@@ -400,12 +404,25 @@ const AppContent = () => {
     return () => clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    // Initialize deep links after app loads
+    if (!isLoading) {
+      deepLinkService.initializeDeepLinks();
+    }
+  }, [isLoading]);
+
   if (isLoading) {
     return <LoadingScreen />;
   }
 
   return (
-    <NavigationContainer>
+    <NavigationContainer
+      ref={(ref) => {
+        if (ref) {
+          deepLinkService.setNavigationRef(ref);
+        }
+      }}
+    >
       <NotificationHandler />
       <AppNavigator />
     </NavigationContainer>

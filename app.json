@@ -64,6 +64,10 @@
         "projectId": "5edb6321-974f-4fb4-a9f7-360f477d3efb"
       }
     },
+    "scheme": "sknjobs",
+    "linking": {
+      "prefixes": ["sknjobs://", "https://sknjobs.com"]
+    },
     "runtimeVersion": {
       "policy": "appVersion"
     },

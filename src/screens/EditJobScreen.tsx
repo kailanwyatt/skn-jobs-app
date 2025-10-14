@@ -142,7 +142,6 @@ export const EditJobScreen: React.FC<EditJobScreenProps> = ({ navigation, route 
             placeholder="Enter your budget (e.g., 100)"
             value={budget}
             onChangeText={setBudget}
-            keyboardType="numeric"
           />
         </View>
 

@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { useNavigation } from '@react-navigation/native';
 import { useApp } from '../contexts/AppContext';
+import DeepLinkService from '../services/deepLinkService';
 
 interface NotificationHandlerProps {}
 
@@ -10,6 +11,7 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = () => {
   const navigation = useNavigation();
   const notificationListener = useRef<Notifications.Subscription>();
   const responseListener = useRef<Notifications.Subscription>();
+  const deepLinkService = DeepLinkService.getInstance();
 
   useEffect(() => {
     // Handle notifications received while app is foregrounded
@@ -43,7 +45,18 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = () => {
 
   const handleNotificationNavigation = (data: any) => {
     try {
-      // Handle different notification types
+      console.log('Handling notification navigation with data:', data);
+      
+      // Check if there's a deep link URL in the notification data
+      if (data.deep_link_url) {
+        console.log('Using deep link URL:', data.deep_link_url);
+        const handled = deepLinkService.handleDeepLink(data.deep_link_url);
+        if (handled) {
+          return;
+        }
+      }
+      
+      // Fallback to manual navigation based on notification type
       switch (data.type) {
         case 'job_application':
           if (data.job_id) {
@@ -54,6 +67,12 @@ export const NotificationHandler: React.FC<NotificationHandlerProps> = () => {
         case 'job_update':
           if (data.job_id) {
             navigation.navigate('JobDetails', { jobId: data.job_id });
+          }
+          break;
+          
+        case 'service_update':
+          if (data.service_id) {
+            navigation.navigate('ServiceDetails', { serviceId: data.service_id });
           }
           break;
           

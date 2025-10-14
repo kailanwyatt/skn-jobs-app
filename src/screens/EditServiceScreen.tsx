@@ -141,7 +141,6 @@ export const EditServiceScreen: React.FC<EditServiceScreenProps> = ({ navigation
             placeholder="Enter your price (e.g., 50)"
             value={price}
             onChangeText={setPrice}
-            keyboardType="numeric"
           />
         </View>
 
