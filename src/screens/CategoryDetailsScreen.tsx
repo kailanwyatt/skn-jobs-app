@@ -291,7 +291,7 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
                   styles.subcategoryName,
                   selectedSubcategory === subcategory && styles.selectedSubcategoryText
                 ]}>
-                  {subcategory}
+                  {subcategory.replace(/&amp;/g, '&')}
                 </Text>
               </TouchableOpacity>
             ))}

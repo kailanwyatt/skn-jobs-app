@@ -191,6 +191,11 @@ export const JobsScreen: React.FC<JobsScreenProps> = ({ navigation }) => {
                   <Ionicons name="pricetag-outline" size={12} color="#666" />
                   <Text style={styles.categoryText}>
                     {decodeHtmlEntities(String(item.categories[0].name))}
+                    {(item as any).subcategory && (
+                      <Text style={styles.subcategoryText}>
+                        {' • '}{decodeHtmlEntities(String((item as any).subcategory))}
+                      </Text>
+                    )}
                   </Text>
                 </View>
               )}
@@ -414,6 +419,11 @@ const styles = StyleSheet.create({
     color: '#666',
     marginLeft: 4,
     fontWeight: '500',
+  },
+  subcategoryText: {
+    fontSize: 12,
+    color: '#999',
+    fontWeight: '400',
   },
   itemDescription: {
     fontSize: 14,

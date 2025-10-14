@@ -28,6 +28,7 @@ export const PostJobScreen: React.FC<PostJobScreenProps> = ({ navigation }) => {
   const [description, setDescription] = useState('');
   const [budget, setBudget] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedCategoryName, setSelectedCategoryName] = useState('');
   const [selectedLocation, setSelectedLocation] = useState<Island>(selectedIsland);
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [showLocationModal, setShowLocationModal] = useState(false);
@@ -43,7 +44,7 @@ export const PostJobScreen: React.FC<PostJobScreenProps> = ({ navigation }) => {
     if (!isAuthenticated) {
       saveDraft();
     }
-  }, [title, description, budget, selectedCategory, selectedLocation, photos]);
+  }, [title, description, budget, selectedCategory, selectedCategoryName, selectedLocation, photos]);
 
   const loadDraft = async () => {
     try {
@@ -54,6 +55,7 @@ export const PostJobScreen: React.FC<PostJobScreenProps> = ({ navigation }) => {
         setDescription(parsedDraft.description || '');
         setBudget(parsedDraft.budget || '');
         setSelectedCategory(parsedDraft.selectedCategory || '');
+        setSelectedCategoryName(parsedDraft.selectedCategoryName || '');
         setSelectedLocation(parsedDraft.selectedLocation || selectedIsland);
         setPhotos(parsedDraft.photos || []);
       }
@@ -69,6 +71,7 @@ export const PostJobScreen: React.FC<PostJobScreenProps> = ({ navigation }) => {
         description,
         budget,
         selectedCategory,
+        selectedCategoryName,
         selectedLocation,
         photos,
         timestamp: Date.now()
@@ -137,8 +140,6 @@ export const PostJobScreen: React.FC<PostJobScreenProps> = ({ navigation }) => {
 
     // User is authenticated, submit the job
     try {
-      console.log('Posting job - isAuthenticated:', isAuthenticated);
-      console.log('Posting job - user:', user);
       
       const result = await createJob({
         title,
@@ -213,7 +214,7 @@ export const PostJobScreen: React.FC<PostJobScreenProps> = ({ navigation }) => {
             onPress={() => setShowCategoryModal(true)}
           >
             <Text style={styles.categoryButtonText}>
-              {selectedCategory || 'Select a category'}
+              {selectedCategoryName || 'Select a category'}
             </Text>
             <Ionicons name="chevron-down" size={20} color="#666" />
           </TouchableOpacity>
@@ -285,12 +286,13 @@ export const PostJobScreen: React.FC<PostJobScreenProps> = ({ navigation }) => {
                 <TouchableOpacity
                   style={styles.categoryItem}
                   onPress={() => {
-                    setSelectedCategory(item.name.replace(/&amp;/g, '&'));
+                    setSelectedCategory(item.id.toString());
+                    setSelectedCategoryName(item.name.replace(/&amp;/g, '&'));
                     setShowCategoryModal(false);
                   }}
                 >
                   <Text style={styles.categoryItemText}>{String(item.name || '').replace(/&amp;/g, '&')}</Text>
-                  {selectedCategory === item.name && (
+                  {selectedCategory === item.id.toString() && (
                     <Ionicons name="checkmark" size={20} color="#FF6B35" />
                   )}
                 </TouchableOpacity>

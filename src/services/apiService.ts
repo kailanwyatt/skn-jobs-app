@@ -289,11 +289,21 @@ class ApiService {
   }
 
   // Data fetching methods
-  async getServices(): Promise<Service[]> {
+  async getServices(categoryId?: string): Promise<Service[]> {
     try {
-      const response = await this.request<any>(API_ENDPOINTS.SERVICES.LIST, {
+      const params = new URLSearchParams();
+      if (categoryId) {
+        params.append('category', categoryId);
+      }
+
+      const endpoint = params.toString() ? `${API_ENDPOINTS.SERVICES.LIST}?${params.toString()}` : API_ENDPOINTS.SERVICES.LIST;
+      console.log('ApiService: getServices endpoint:', endpoint);
+      
+      const response = await this.request<any>(endpoint, {
         method: 'GET',
       });
+
+      console.log('ApiService: getServices response:', response);
 
       if (response.success) {
         return response.data || [];
@@ -308,11 +318,21 @@ class ApiService {
     }
   }
 
-  async getJobs(): Promise<Job[]> {
+  async getJobs(categoryId?: string): Promise<Job[]> {
     try {
-      const response = await this.request<any>(API_ENDPOINTS.JOBS.LIST, {
+      const params = new URLSearchParams();
+      if (categoryId) {
+        params.append('category', categoryId);
+      }
+
+      const endpoint = params.toString() ? `${API_ENDPOINTS.JOBS.LIST}?${params.toString()}` : API_ENDPOINTS.JOBS.LIST;
+      console.log('ApiService: getJobs endpoint:', endpoint);
+      
+      const response = await this.request<any>(endpoint, {
         method: 'GET',
       });
+
+      console.log('ApiService: getJobs response:', response);
 
       if (response.success) {
         return response.data || [];

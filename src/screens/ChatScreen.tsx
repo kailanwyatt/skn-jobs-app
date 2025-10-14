@@ -55,7 +55,6 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({ navigation, route }) => 
 
     try {
       const data = await getMessages(conversationId);
-      console.log('Messages loaded:', data); // Debug log
       setMessages(data);
     } catch (error) {
       console.error('Error loading messages:', error);
@@ -72,16 +71,13 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({ navigation, route }) => 
 
     setSending(true);
     try {
-      console.log('Sending message:', { recipientId: otherUser.id, message: message.trim(), conversationId });
       const result = await sendMessage(otherUser.id.toString(), message.trim(), conversationId || undefined);
-      console.log('Send message result:', result);
       
       if (result.success) {
         setMessage('');
         
         // If this was a new conversation, update the conversationId
         if (!conversationId && result.data?.conversation_id) {
-          console.log('Updating conversation ID:', result.data.conversation_id);
           // Update the route params to include the new conversation ID
           navigation.setParams({ conversationId: result.data.conversation_id });
         }
@@ -113,12 +109,10 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({ navigation, route }) => 
     try {
       const date = new Date(timestamp);
       if (isNaN(date.getTime())) {
-        console.log('Invalid timestamp:', timestamp);
         return 'Just now';
       }
       return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     } catch (error) {
-      console.log('Error formatting time:', error, 'Timestamp:', timestamp);
       return 'Just now';
     }
   };
@@ -188,7 +182,6 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({ navigation, route }) => 
             </View>
           ) : (
             messages.map((msg, index) => {
-              console.log('Message data:', msg); // Debug log
               const messageContent = msg.content || msg.post_content || msg.message || 'No content';
               const messageAuthor = msg.sender?.id || msg.post_author || msg.author_id || msg.sender_id;
               const messageDate = msg.created_at || msg.post_date || msg.timestamp;

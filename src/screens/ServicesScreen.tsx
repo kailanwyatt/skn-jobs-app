@@ -186,7 +186,12 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
                 <View style={styles.categoryContainer}>
                   <Ionicons name="pricetag-outline" size={12} color="#666" />
                   <Text style={styles.categoryText}>
-                    {decodeHtmlEntities(String(item.categories[0].name))}
+                    {decodeHtmlEntities(String(item.categories[0].name.replace(/&amp;/g, '&')))}
+                    {(item as any).subcategory && (
+                      <Text style={styles.subcategoryText}>
+                        {' • '}{decodeHtmlEntities(String((item as any).subcategory))}
+                      </Text>
+                    )}
                   </Text>
                 </View>
               )}
@@ -206,9 +211,11 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
                 </View>
               </View>
               <View style={styles.itemFooter}>
-                <Text style={styles.itemDate}>
-                  {new Date((item as any).created_at || Date.now()).toLocaleDateString()}
-                </Text>
+                <View style={styles.itemFooterItem}>
+                  <Text style={styles.itemDate}>
+                    {new Date((item as any).created_at || Date.now()).toLocaleDateString()}
+                  </Text>
+                </View>
               </View>
             </View>
             {item.images && item.images.length > 0 && (
@@ -477,6 +484,11 @@ const styles = StyleSheet.create({
     color: '#666',
     marginLeft: 4,
     fontWeight: '500',
+  },
+  subcategoryText: {
+    fontSize: 12,
+    color: '#999',
+    fontWeight: '400',
   },
   itemDescription: {
     fontSize: 14,

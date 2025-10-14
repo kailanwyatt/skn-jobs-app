@@ -206,7 +206,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
 
   const getServicesByCategory = async (categoryId: string): Promise<Service[]> => {
     try {
-      const data = await apiService.getServices();
+      const data = await apiService.getServices(categoryId);
       return data;
     } catch (error) {
       console.error('Failed to fetch services by category:', error);
@@ -216,7 +216,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
 
   const getJobsByCategory = async (categoryId: string): Promise<Job[]> => {
     try {
-      const data = await apiService.getJobs();
+      const data = await apiService.getJobs(categoryId);
       return data;
     } catch (error) {
       console.error('Failed to fetch jobs by category:', error);

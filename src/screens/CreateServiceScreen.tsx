@@ -27,6 +27,7 @@ export const CreateServiceScreen: React.FC<CreateServiceScreenProps> = ({ naviga
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedCategoryName, setSelectedCategoryName] = useState('');
   const [selectedLocation, setSelectedLocation] = useState<Island>(selectedIsland);
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [showLocationModal, setShowLocationModal] = useState(false);
@@ -42,7 +43,7 @@ export const CreateServiceScreen: React.FC<CreateServiceScreenProps> = ({ naviga
     if (!isAuthenticated) {
       saveDraft();
     }
-  }, [title, description, price, selectedCategory, selectedLocation, photos]);
+  }, [title, description, price, selectedCategory, selectedCategoryName, selectedLocation, photos]);
 
   const loadDraft = async () => {
     try {
@@ -53,6 +54,7 @@ export const CreateServiceScreen: React.FC<CreateServiceScreenProps> = ({ naviga
         setDescription(parsedDraft.description || '');
         setPrice(parsedDraft.price || '');
         setSelectedCategory(parsedDraft.selectedCategory || '');
+        setSelectedCategoryName(parsedDraft.selectedCategoryName || '');
         setSelectedLocation(parsedDraft.selectedLocation || selectedIsland);
         setPhotos(parsedDraft.photos || []);
       }
@@ -68,6 +70,7 @@ export const CreateServiceScreen: React.FC<CreateServiceScreenProps> = ({ naviga
         description,
         price,
         selectedCategory,
+        selectedCategoryName,
         selectedLocation,
         photos,
         timestamp: Date.now()
@@ -208,7 +211,7 @@ export const CreateServiceScreen: React.FC<CreateServiceScreenProps> = ({ naviga
             onPress={() => setShowCategoryModal(true)}
           >
             <Text style={styles.categoryButtonText}>
-              {selectedCategory || 'Select a category'}
+              {selectedCategoryName || 'Select a category'}
             </Text>
             <Ionicons name="chevron-down" size={20} color="#666" />
           </TouchableOpacity>
@@ -280,12 +283,13 @@ export const CreateServiceScreen: React.FC<CreateServiceScreenProps> = ({ naviga
                 <TouchableOpacity
                   style={styles.categoryItem}
                   onPress={() => {
-                    setSelectedCategory(item.name.replace(/&amp;/g, '&'));
+                    setSelectedCategory(item.id.toString());
+                    setSelectedCategoryName(item.name.replace(/&amp;/g, '&'));
                     setShowCategoryModal(false);
                   }}
                 >
                   <Text style={styles.categoryItemText}>{String(item.name || '').replace(/&amp;/g, '&')}</Text>
-                  {selectedCategory === item.name && (
+                  {selectedCategory === item.id.toString() && (
                     <Ionicons name="checkmark" size={20} color="#FF6B35" />
                   )}
                 </TouchableOpacity>
