@@ -57,7 +57,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   
   const searchService = SearchService.getInstance();
   const inputRef = useRef<TextInput>(null);
-  const searchTimeoutRef = useRef<NodeJS.Timeout>();
+  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (visible) {
@@ -235,7 +235,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
         </View>
 
         {item.provider && (
-          <Text style={styles.providerText}>by {item.provider.name}</Text>
+          <Text style={styles.providerText}>by {item.provider.display_name || item.provider.first_name || 'Unknown'}</Text>
         )}
       </View>
 

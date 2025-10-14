@@ -155,10 +155,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   const refreshServices = async () => {
     setLoading(prev => ({ ...prev, services: true }));
     try {
-      const data = await apiService.getServices({ 
-        location: selectedIsland === 'both' ? undefined : selectedIsland,
-        per_page: 50,
-      });
+      const data = await apiService.getServices();
       setServices(data);
     } catch (error) {
       console.error('Failed to fetch services:', error);
@@ -171,10 +168,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   const refreshJobs = async () => {
     setLoading(prev => ({ ...prev, jobs: true }));
     try {
-      const data = await apiService.getJobs({ 
-        location: selectedIsland === 'both' ? undefined : selectedIsland,
-        per_page: 50,
-      });
+      const data = await apiService.getJobs();
       setJobs(data);
     } catch (error) {
       console.error('Failed to fetch jobs:', error);
@@ -187,10 +181,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   const refreshUsers = async () => {
     setLoading(prev => ({ ...prev, users: true }));
     try {
-      const data = await apiService.getUsers({ 
-        location: selectedIsland === 'both' ? undefined : selectedIsland,
-        per_page: 50,
-      });
+      const data = await apiService.getUsers();
       setUsers(data);
     } catch (error) {
       console.error('Failed to fetch users:', error);
@@ -215,11 +206,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
 
   const getServicesByCategory = async (categoryId: string): Promise<Service[]> => {
     try {
-      const data = await apiService.getServices({ 
-        category: categoryId,
-        location: selectedIsland === 'both' ? undefined : selectedIsland,
-        per_page: 100,
-      });
+      const data = await apiService.getServices();
       return data;
     } catch (error) {
       console.error('Failed to fetch services by category:', error);
@@ -229,11 +216,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
 
   const getJobsByCategory = async (categoryId: string): Promise<Job[]> => {
     try {
-      const data = await apiService.getJobs({ 
-        category: categoryId,
-        location: selectedIsland === 'both' ? undefined : selectedIsland,
-        per_page: 100,
-      });
+      const data = await apiService.getJobs();
       return data;
     } catch (error) {
       console.error('Failed to fetch jobs by category:', error);
@@ -583,7 +566,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   // Application methods
   const applyForJob = async (jobId: string, coverMessage: string, proposedPrice?: number) => {
     try {
-      const result = await apiService.applyForJob(jobId, coverMessage, proposedPrice);
+      const result = await apiService.applyForJob(jobId, { coverMessage, proposedPrice });
       return result;
     } catch (error) {
       console.error('Job application failed:', error);
@@ -687,7 +670,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   // User banning methods
   const banUser = async (userId: string, reason?: string) => {
     try {
-      const result = await apiService.banUser(userId, reason);
+      const result = await apiService.banUser(userId);
       return result;
     } catch (error) {
       console.error('User ban failed:', error);

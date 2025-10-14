@@ -100,7 +100,7 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
   // Filter services/jobs by category and island
   const filteredServices = categoryServices.filter(service => {
     const matchesIsland = selectedIsland === 'both' || 
-      service.locations?.some(loc => (loc as any) === selectedIsland) || 
+      service.locations?.some((loc: any) => (loc as any) === selectedIsland) || 
       (service as any).location === selectedIsland;
     const matchesSubcategory = !selectedSubcategory || 
       (service as any).subcategory === selectedSubcategory;
@@ -113,7 +113,7 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
 
   const filteredJobs = categoryJobs.filter(job => {
     const matchesIsland = selectedIsland === 'both' || 
-      job.locations?.some(loc => (loc as any) === selectedIsland) || 
+      job.locations?.some((loc: any) => (loc as any) === selectedIsland) || 
       (job as any).location === selectedIsland;
     const matchesSubcategory = !selectedSubcategory || 
       (job as any).subcategory === selectedSubcategory;
@@ -177,8 +177,8 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
         {/* Search Section */}
         <SearchSection 
           navigation={navigation} 
-          placeholder={`Find ${categoryName.toLowerCase()} jobs and services...`}
-          prompt={`Browse ${categoryName}`}
+          placeholder={`Find ${categoryName?.toLowerCase() || 'category'} jobs and services...`}
+          prompt={`Browse ${categoryName || 'Category'}`}
         />
 
         {loading ? (
@@ -411,11 +411,11 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
                     </Text>
                   </View>
                   <View style={styles.itemFooterItem}>
-                    {'budget' in item && (
+                    {'budget' in item ? (
                       <View style={styles.applicationsBadge}>
                         <Text style={styles.applicationsText}>{String((item as any).applications_count || 0)} applications</Text>
                       </View>
-                    )}
+                    ) : null}
                   </View>
                 </View>
               </View>

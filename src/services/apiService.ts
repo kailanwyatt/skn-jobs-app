@@ -1,17 +1,18 @@
 import { User, Service, Job, Category } from '../types';
 import { getCurrentApiConfig, API_ENDPOINTS } from '../config/api';
 
-const API_BASE_URL = getCurrentApiConfig().BASE_URL;
-
-console.log('API Service initialized with base URL:', API_BASE_URL);
-
 class ApiService {
-  private baseUrl: string;
   private token: string | null = null;
 
-  constructor(baseUrl: string = API_BASE_URL) {
-    console.log('ApiService constructor called with baseUrl:', baseUrl);
-    this.baseUrl = baseUrl;
+  constructor() {
+    console.log('ApiService constructor called');
+  }
+
+  // Get the current base URL dynamically
+  private getBaseUrl(): string {
+    const config = getCurrentApiConfig();
+    console.log('Getting base URL dynamically:', config.BASE_URL);
+    return config.BASE_URL;
   }
 
   // Set authentication token
@@ -37,10 +38,11 @@ class ApiService {
     endpoint: string,
     options: RequestInit = {}
   ): Promise<T> {
-    const url = `${this.baseUrl}${endpoint}`;
+    const baseUrl = this.getBaseUrl();
+    const url = `${baseUrl}${endpoint}`;
     
     console.log('API Request URL construction:', {
-      baseUrl: this.baseUrl,
+      baseUrl: baseUrl,
       endpoint: endpoint,
       finalUrl: url
     });
@@ -98,7 +100,7 @@ class ApiService {
   async healthCheck(): Promise<{ success: boolean; message: string; endpoints?: any }> {
     try {
       console.log('Performing API health check...');
-      console.log('Base URL:', this.baseUrl);
+      console.log('Base URL:', this.getBaseUrl());
       console.log('Available endpoints:', API_ENDPOINTS);
       
       // Test a simple endpoint
@@ -831,6 +833,99 @@ class ApiService {
       return {
         success: response.success || false,
         message: response.message || 'Account deleted successfully',
+      };
+    } catch (error) {
+      console.error('API Request failed:', error);
+      throw new Error(`API Error: ${error}`);
+    }
+  }
+
+  // Missing API methods that AppContext expects
+  async updateApplicationStatus(applicationId: string, status: 'pending' | 'accepted' | 'rejected'): Promise<{ success: boolean; message: string }> {
+    try {
+      const response = await this.request<any>(API_ENDPOINTS.APPLICATIONS.UPDATE_STATUS(applicationId), {
+        method: 'PUT',
+        body: JSON.stringify({ status }),
+      });
+      return {
+        success: response.success || false,
+        message: response.message || 'Application status updated successfully',
+      };
+    } catch (error) {
+      console.error('API Request failed:', error);
+      throw new Error(`API Error: ${error}`);
+    }
+  }
+
+  async withdrawApplication(applicationId: string): Promise<{ success: boolean; message: string }> {
+    try {
+      const response = await this.request<any>(API_ENDPOINTS.APPLICATIONS.WITHDRAW(applicationId), {
+        method: 'DELETE',
+      });
+      return {
+        success: response.success || false,
+        message: response.message || 'Application withdrawn successfully',
+      };
+    } catch (error) {
+      console.error('API Request failed:', error);
+      throw new Error(`API Error: ${error}`);
+    }
+  }
+
+  async uploadFile(file: any): Promise<{ success: boolean; message: string; data?: any }> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      const response = await fetch(`${this.getBaseUrl()}${API_ENDPOINTS.UPLOAD}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.token}`,
+        },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error(`Upload failed: ${response.status}`);
+      }
+
+      const data = await response.json();
+      return {
+        success: data.success || false,
+        message: data.message || 'File uploaded successfully',
+        data: data.data,
+      };
+    } catch (error) {
+      console.error('File upload failed:', error);
+      throw new Error(`Upload Error: ${error}`);
+    }
+  }
+
+  async updateJobStatus(jobId: string, status: 'open' | 'in_progress' | 'completed' | 'cancelled' | 'closed'): Promise<{ success: boolean; message: string }> {
+    try {
+      const response = await this.request<any>(API_ENDPOINTS.JOBS.UPDATE_STATUS(jobId), {
+        method: 'PUT',
+        body: JSON.stringify({ status }),
+      });
+      return {
+        success: response.success || false,
+        message: response.message || 'Job status updated successfully',
+      };
+    } catch (error) {
+      console.error('API Request failed:', error);
+      throw new Error(`API Error: ${error}`);
+    }
+  }
+
+  async updateServiceStatus(serviceId: string, status: 'active' | 'inactive' | 'suspended' | 'archived'): Promise<{ success: boolean; message: string }> {
+    try {
+      const response = await this.request<any>(API_ENDPOINTS.SERVICES.UPDATE_STATUS(serviceId), {
+        method: 'PUT',
+        body: JSON.stringify({ status }),
+      });
+      return {
+        success: response.success || false,
+        message: response.message || 'Service status updated successfully',
       };
     } catch (error) {
       console.error('API Request failed:', error);

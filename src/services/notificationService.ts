@@ -9,6 +9,8 @@ Notifications.setNotificationHandler({
     shouldShowAlert: true,
     shouldPlaySound: true,
     shouldSetBadge: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
   }),
 });
 
@@ -105,7 +107,7 @@ class NotificationService {
         headers['Authorization'] = `Bearer ${authToken}`;
       }
 
-      const response = await fetch(`${process.env.API_BASE_URL}/users/${userId}/push-token`, {
+      const response = await fetch(`https://sknjobs.com/wp-json/skn-jobs/v1/users/${userId}/push-token`, {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -114,7 +116,7 @@ class NotificationService {
           device_id: Device.osInternalBuildId || 'unknown',
         }),
       });
-
+      console.log('response', response);
       if (response.ok) {
         console.log('Push token sent to backend successfully');
         return true;
@@ -181,7 +183,12 @@ class NotificationService {
       return await Notifications.getPermissionsAsync();
     } catch (error) {
       console.error('Error getting notification permissions:', error);
-      return { status: 'undetermined' };
+      return { 
+        status: 'undetermined' as Notifications.PermissionStatus,
+        expires: 'never',
+        granted: false,
+        canAskAgain: true,
+      };
     }
   }
 
@@ -193,7 +200,12 @@ class NotificationService {
       return await Notifications.requestPermissionsAsync();
     } catch (error) {
       console.error('Error requesting notification permissions:', error);
-      return { status: 'denied' };
+      return { 
+        status: 'denied' as Notifications.PermissionStatus,
+        expires: 'never',
+        granted: false,
+        canAskAgain: false,
+      };
     }
   }
 
@@ -215,7 +227,7 @@ class NotificationService {
    * Remove notification listener
    */
   public removeNotificationSubscription(subscription: Notifications.Subscription) {
-    Notifications.removeNotificationSubscription(subscription);
+    subscription.remove();
   }
 
   /**

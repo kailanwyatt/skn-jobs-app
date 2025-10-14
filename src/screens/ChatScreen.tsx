@@ -160,7 +160,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({ navigation, route }) => 
         </View>
         <View style={styles.headerActions}>
           <TouchableOpacity style={styles.actionButton}>
-            <Ionicons name="more-vert" size={24} color="#1877F2" />
+            <Ionicons name="ellipsis-vertical" size={24} color="#1877F2" />
           </TouchableOpacity>
         </View>
       </View>

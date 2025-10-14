@@ -139,7 +139,7 @@ export const CreateServiceScreen: React.FC<CreateServiceScreenProps> = ({ naviga
       const result = await createService({
         title,
         description,
-        price: price.trim() ? price : '', // Send empty string if no price
+        price: price.trim() ? parseFloat(price) : 0, // Convert to number or default to 0
         category: selectedCategory,
         location: selectedLocation,
         price_type: 'fixed',

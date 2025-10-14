@@ -57,7 +57,7 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
           otherUser: {
             id: job.client.id,
             name: job.client.name,
-            avatar: job.client.profilePhoto
+            avatar: job.client.profilePhoto || job.client.avatar || job.client.avatar
           }
         });
       } else {
@@ -75,7 +75,7 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
         otherUser: {
           id: job.client.id,
           name: job.client.name,
-          avatar: job.client.profilePhoto
+          avatar: job.client.profilePhoto || job.client.avatar
         }
       });
     }

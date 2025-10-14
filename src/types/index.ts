@@ -55,6 +55,9 @@ export interface Job {
     id: number;
     name: string;
     avatar: string;
+    profilePhoto?: string;
+    jobs_count?: number;
+    joined_date?: string;
   };
   location: Island;
   images: string[];

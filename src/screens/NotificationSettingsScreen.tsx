@@ -18,6 +18,14 @@ interface NotificationSettingsScreenProps {
   navigation: any;
 }
 
+interface NotificationSettings {
+  job_applications: boolean;
+  job_updates: boolean;
+  messages: boolean;
+  promotions: boolean;
+  system_updates: boolean;
+}
+
 export const NotificationSettingsScreen: React.FC<NotificationSettingsScreenProps> = ({ navigation }) => {
   const { 
     getNotificationSettings, 
@@ -27,7 +35,7 @@ export const NotificationSettingsScreen: React.FC<NotificationSettingsScreenProp
     scheduleLocalNotification 
   } = useApp();
   
-  const [settings, setSettings] = useState({
+  const [settings, setSettings] = useState<NotificationSettings>({
     job_applications: true,
     job_updates: true,
     messages: true,
@@ -64,7 +72,7 @@ export const NotificationSettingsScreen: React.FC<NotificationSettingsScreenProp
     }
   };
 
-  const handleToggle = async (key: string, value: boolean) => {
+  const handleToggle = async (key: keyof NotificationSettings, value: boolean) => {
     try {
       setSaving(true);
       
@@ -173,10 +181,10 @@ export const NotificationSettingsScreen: React.FC<NotificationSettingsScreenProp
         <Text style={styles.settingDescription}>{description}</Text>
       </View>
       <Switch
-        value={settings[key]}
-        onValueChange={(value) => handleToggle(key, value)}
+        value={settings[key as keyof NotificationSettings]}
+        onValueChange={(value) => handleToggle(key as keyof NotificationSettings, value)}
         trackColor={{ false: '#E0E0E0', true: '#FF6B35' }}
-        thumbColor={settings[key] ? '#FFFFFF' : '#F4F3F4'}
+        thumbColor={settings[key as keyof NotificationSettings] ? '#FFFFFF' : '#F4F3F4'}
         disabled={saving}
       />
     </View>
