@@ -45,6 +45,7 @@ import { EditServiceScreen } from './src/screens/EditServiceScreen';
 
 // Components
 import { IslandToggle } from './src/components/IslandToggle';
+import { SplashScreen } from './src/components/SplashScreen';
 import NotificationHandler from './src/components/NotificationHandler';
 
 // Services
@@ -392,6 +393,7 @@ const LoadingScreen = () => (
 // App Content Component (inside AppProvider)
 const AppContent = () => {
   const [isLoading, setIsLoading] = useState(true);
+  const [showSplash, setShowSplash] = useState(true);
   const { isAuthenticated, user } = useApp();
   const deepLinkService = DeepLinkService.getInstance();
 
@@ -410,6 +412,14 @@ const AppContent = () => {
       deepLinkService.initializeDeepLinks();
     }
   }, [isLoading]);
+
+  const handleSplashComplete = () => {
+    setShowSplash(false);
+  };
+
+  if (showSplash) {
+    return <SplashScreen onAnimationComplete={handleSplashComplete} />;
+  }
 
   if (isLoading) {
     return <LoadingScreen />;

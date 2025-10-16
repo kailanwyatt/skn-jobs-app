@@ -11,11 +11,13 @@ import {
   FlatList,
   Image,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 // @ts-ignore
 import * as ImagePicker from 'expo-image-picker';
 import { useApp } from '../contexts/AppContext';
 import { Island } from '../types';
+import { formatBudgetForSubmission, getBudgetPlaceholder } from '../utils/budgetUtils';
 
 interface EditJobScreenProps {
   navigation: any;
@@ -56,13 +58,14 @@ export const EditJobScreen: React.FC<EditJobScreenProps> = ({ navigation, route 
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [4, 3],
+      allowsMultipleSelection: true,
+      selectionLimit: 5 - photos.length, // Limit based on remaining slots
       quality: 0.8,
     });
 
-    if (!result.canceled && result.assets[0]) {
-      setPhotos(prev => [...prev, result.assets[0].uri]);
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      const newPhotos = result.assets.map(asset => asset.uri);
+      setPhotos(prev => [...prev, ...newPhotos]);
     }
   };
 
@@ -81,7 +84,7 @@ export const EditJobScreen: React.FC<EditJobScreenProps> = ({ navigation, route 
       const result = await apiService.updateJob(jobId, {
         title,
         description,
-        budget: parseFloat(budget),
+        budget: formatBudgetForSubmission(budget),
         category: selectedCategory,
         location: selectedLocation,
         budget_type: 'fixed',
@@ -139,7 +142,7 @@ export const EditJobScreen: React.FC<EditJobScreenProps> = ({ navigation, route 
           <Text style={styles.label}>Budget *</Text>
           <TextInput
             style={styles.input}
-            placeholder="Enter your budget (e.g., 100)"
+            placeholder={getBudgetPlaceholder()}
             value={budget}
             onChangeText={setBudget}
           />
@@ -190,11 +193,11 @@ export const EditJobScreen: React.FC<EditJobScreenProps> = ({ navigation, route 
             {photos.length < 5 && (
               <TouchableOpacity style={styles.addPhotoButton} onPress={pickImage}>
                 <Ionicons name="camera-outline" size={24} color="#666" />
-                <Text style={styles.addPhotoText}>Add Photo</Text>
+                <Text style={styles.addPhotoText}>Add Photos</Text>
               </TouchableOpacity>
             )}
           </View>
-          <Text style={styles.photoHint}>Add up to 5 photos to showcase your job</Text>
+          <Text style={styles.photoHint}>Select multiple photos to showcase your job (up to 5 total)</Text>
         </View>
 
         <TouchableOpacity 
@@ -296,7 +299,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 50,
+    paddingTop: 16,
     paddingBottom: 20,
     paddingHorizontal: 20,
     backgroundColor: '#fff',

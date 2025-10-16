@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,10 @@ import {
   Image,
   Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+// @ts-ignore
+import * as ImagePicker from 'expo-image-picker';
 import { useApp } from '../contexts/AppContext';
 
 // Utility function to decode HTML entities
@@ -28,12 +31,89 @@ interface EditProfileScreenProps {
 }
 
 export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => {
-  const { user, updateUserProfile } = useApp();
+  const { user, updateUserProfile, refreshUserProfile } = useApp();
   const [name, setName] = useState(user?.display_name || user?.first_name || '');
   const [email, setEmail] = useState(user?.email || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [bio, setBio] = useState(user?.bio || '');
+  const [profilePhoto, setProfilePhoto] = useState<string | null>(user?.avatar_url || null);
   const [loading, setLoading] = useState(false);
+
+  // Update form fields when user data changes
+  useEffect(() => {
+    if (user) {
+      setName(user.display_name || user.first_name || '');
+      setEmail(user.email || '');
+      setPhone(user.phone || '');
+      setBio(user.bio || '');
+      setProfilePhoto(user.avatar_url || null);
+    }
+  }, [user]);
+
+  const pickProfilePhoto = async () => {
+    Alert.alert(
+      'Select Photo',
+      'Choose how you want to add a profile photo',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Camera', onPress: takePhoto },
+        { text: 'Photo Library', onPress: pickFromLibrary }
+      ]
+    );
+  };
+
+  const takePhoto = async () => {
+    const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
+    if (permissionResult.granted === false) {
+      Alert.alert('Permission Required', 'Please grant camera permissions to take photos');
+      return;
+    }
+
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1], // Square aspect ratio for profile photos
+      quality: 0.8,
+    });
+
+    if (!result.canceled && result.assets[0]) {
+      setProfilePhoto(result.assets[0].uri);
+    }
+  };
+
+  const pickFromLibrary = async () => {
+    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (permissionResult.granted === false) {
+      Alert.alert('Permission Required', 'Please grant camera roll permissions to upload photos');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1], // Square aspect ratio for profile photos
+      quality: 0.8,
+    });
+
+    if (!result.canceled && result.assets[0]) {
+      setProfilePhoto(result.assets[0].uri);
+    }
+  };
+
+  const removeProfilePhoto = () => {
+    Alert.alert(
+      'Remove Photo',
+      'Are you sure you want to remove your profile photo?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: () => setProfilePhoto(null)
+        }
+      ]
+    );
+  };
 
   const handleSave = async () => {
     if (!name.trim()) {
@@ -53,7 +133,11 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation
         email: email.trim(),
         phone: phone.trim(),
         bio: bio.trim(),
+        profile_photo: profilePhoto, // Include the profile photo
       });
+      
+      // Refresh user profile to get updated avatar URL
+      await refreshUserProfile();
       
       Alert.alert(
         'Success',
@@ -81,7 +165,8 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation
   }
 
   return (
-    <ScrollView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScrollView style={styles.scrollContainer}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={handleCancel} style={styles.backButton}>
@@ -96,12 +181,21 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation
       {/* Profile Image Section */}
       <View style={styles.imageSection}>
         <Image 
-          source={{ uri: user.avatar_url || 'https://via.placeholder.com/100' }} 
+          source={{ uri: profilePhoto || 'https://via.placeholder.com/100' }} 
           style={styles.profileImage} 
         />
-        <TouchableOpacity style={styles.changeImageButton}>
-          <Text style={styles.changeImageText}>Change Photo</Text>
-        </TouchableOpacity>
+        <View style={styles.imageButtons}>
+          <TouchableOpacity style={styles.changeImageButton} onPress={pickProfilePhoto}>
+            <Ionicons name="camera-outline" size={16} color="#FF6B35" />
+            <Text style={styles.changeImageText}>Change Photo</Text>
+          </TouchableOpacity>
+          {profilePhoto && (
+            <TouchableOpacity style={styles.removeImageButton} onPress={removeProfilePhoto}>
+              <Ionicons name="trash-outline" size={16} color="#ff4444" />
+              <Text style={styles.removeImageText}>Remove</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
 
       {/* Form Fields */}
@@ -176,8 +270,9 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation
             <Text style={styles.cancelButtonText}>Cancel</Text>
           </TouchableOpacity>
         </View>
-      </View>
-    </ScrollView>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
@@ -185,6 +280,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f8f9fa',
+  },
+  scrollContainer: {
+    flex: 1,
   },
   header: {
     flexDirection: 'row',
@@ -228,15 +326,43 @@ const styles = StyleSheet.create({
     borderColor: '#e0e0e0',
   },
   changeImageButton: {
-    backgroundColor: '#FF6B35',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff5f0',
     borderRadius: 20,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: '#FF6B35',
   },
   changeImageText: {
-    color: '#fff',
+    color: '#FF6B35',
     fontSize: 14,
     fontWeight: '600',
+    marginLeft: 4,
+  },
+  imageButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 16,
+    gap: 16,
+  },
+  removeImageButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff5f5',
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: '#ff4444',
+  },
+  removeImageText: {
+    color: '#ff4444',
+    fontSize: 14,
+    fontWeight: '600',
+    marginLeft: 4,
   },
   formContainer: {
     backgroundColor: '#fff',

@@ -177,7 +177,7 @@ export const WorkersScreen: React.FC<WorkersScreenProps> = ({ navigation }) => {
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Service Providers</Text>
-          <TouchableOpacity>
+          <TouchableOpacity onPress={() => navigation.navigate('Workers')}>
             <Text style={styles.viewAllText}>View all</Text>
           </TouchableOpacity>
         </View>

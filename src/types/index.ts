@@ -49,7 +49,7 @@ export interface Job {
   title: string;
   description: string;
   excerpt?: string;
-  budget: number;
+  budget: string | number;
   budget_type: 'fixed' | 'hourly' | 'negotiable';
   client: {
     id: number;

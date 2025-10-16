@@ -8,6 +8,7 @@ import {
   Image,
   Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../contexts/AppContext';
 import { StorageService } from '../services/storage';
 
@@ -32,7 +33,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
   // Show login prompt if user is not authenticated
   if (!isAuthenticated) {
     return (
-      <View style={styles.container}>
+      <SafeAreaView style={styles.container} edges={['top']}>
         <View style={styles.loginPrompt}>
           <Text style={styles.loginPromptTitle}>Welcome to SKN Jobs</Text>
           <Text style={styles.loginPromptText}>
@@ -45,7 +46,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
             <Text style={styles.loginButtonText}>Sign In</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -178,36 +179,41 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
 
   if (!user) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.errorText}>User not found</Text>
-      </View>
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <View style={styles.errorContainer}>
+          <Text style={styles.errorText}>User not found</Text>
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <ScrollView style={styles.container}>
-      {/* Profile Header */}
-      <View style={styles.header}>
-        <Image 
-          source={{ uri: user.avatar_url || 'https://via.placeholder.com/100' }} 
-          style={styles.profileImage} 
-        />
-        <Text style={styles.userName}>{decodeHtmlEntities(String(user.display_name || user.first_name || 'User'))}</Text>
-        <Text style={styles.userPhone}>{user.phone || 'No phone number'}</Text>
-        
-        {/* Account Status Indicator */}
-        <View style={[
-          styles.statusBadge,
-          { backgroundColor: user.account_status === 'inactive' ? '#ffc107' : '#28a745' }
-        ]}>
-          <Text style={[
-            styles.statusText,
-            { color: user.account_status === 'inactive' ? '#856404' : '#155724' }
-          ]}>
-            {user.account_status === 'inactive' ? 'Account Deactivated' : 'Account Active'}
-          </Text>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScrollView style={styles.scrollContainer}>
+        {/* Profile Header */}
+        <View style={styles.header}>
+          <View style={styles.headerContent}>
+            <Image 
+              source={{ uri: user.avatar_url || 'https://via.placeholder.com/100' }} 
+              style={styles.profileImage} 
+            />
+            <View style={styles.userInfo}>
+              <Text style={styles.userName}>{decodeHtmlEntities(String(user.display_name || user.first_name || 'User'))}</Text>
+              {/* Account Status Indicator */}
+              <View style={[
+                styles.statusBadge,
+                { backgroundColor: user.account_status === 'inactive' ? '#ffc107' : '#28a745' }
+              ]}>
+                <Text style={[
+                  styles.statusText,
+                  { color: user.account_status === 'inactive' ? '#856404' : '#155724' }
+                ]}>
+                  {user.account_status === 'inactive' ? 'Account Deactivated' : 'Account Active'}
+                </Text>
+              </View>
+            </View>
+          </View>
         </View>
-      </View>
 
       {/* Quick Stats */}
       <View style={styles.statsContainer}>
@@ -296,7 +302,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
           <Text style={styles.logoutButtonText}>Logout</Text>
         </TouchableOpacity>
       </View>
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
@@ -305,35 +312,42 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f8f9fa',
   },
+  scrollContainer: {
+    flex: 1,
+  },
   header: {
     backgroundColor: '#2E7D32',
-    padding: 24,
+    paddingTop: 20,
+    paddingBottom: 24,
+    paddingHorizontal: 20,
+  },
+  headerContent: {
+    flexDirection: 'row',
     alignItems: 'center',
   },
   profileImage: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    marginBottom: 16,
-    borderWidth: 4,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    marginRight: 16,
+    borderWidth: 3,
     borderColor: '#fff',
   },
+  userInfo: {
+    flex: 1,
+    alignItems: 'flex-end',
+  },
   userName: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: 'bold',
     color: '#fff',
-    marginBottom: 4,
-  },
-  userPhone: {
-    fontSize: 16,
-    color: '#e8f5e8',
-    marginBottom: 16,
+    marginBottom: 8,
+    textAlign: 'right',
   },
   statusBadge: {
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
-    marginTop: 8,
   },
   statusText: {
     fontSize: 12,
@@ -428,6 +442,12 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
   },
   errorText: {
     fontSize: 18,

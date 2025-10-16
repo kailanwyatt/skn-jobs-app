@@ -94,8 +94,89 @@ class NotificationService {
   }
 
   /**
-   * Send push token to the backend
+   * Send push notification to Expo Push API
    */
+  public async sendPushNotification(
+    pushToken: string, 
+    notification: NotificationData
+  ): Promise<boolean> {
+    try {
+      const message = {
+        to: pushToken,
+        sound: 'default',
+        title: notification.title,
+        body: notification.body,
+        data: notification.data || {},
+        badge: 1,
+      };
+
+      const response = await fetch('https://exp.host/--/api/v2/push/send', {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Accept-encoding': 'gzip, deflate',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(message),
+      });
+
+      const result = await response.json();
+      
+      if (result.data && result.data[0] && result.data[0].status === 'ok') {
+        console.log('Push notification sent successfully');
+        return true;
+      } else {
+        console.error('Push notification failed:', result);
+        return false;
+      }
+    } catch (error) {
+      console.error('Error sending push notification:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Send push notification to backend for processing
+   */
+  public async sendNotificationToBackend(
+    userId: string,
+    notification: NotificationData,
+    authToken?: string
+  ): Promise<boolean> {
+    try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+
+      if (authToken) {
+        headers['Authorization'] = `Bearer ${authToken}`;
+      }
+
+      const response = await fetch(`https://sknjobs.com/wp-json/skn-jobs/v1/notifications`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          user_id: userId,
+          title: notification.title,
+          body: notification.body,
+          data: notification.data,
+          type: notification.data?.type || 'general',
+        }),
+      });
+
+      if (response.ok) {
+        console.log('Notification sent to backend successfully');
+        return true;
+      } else {
+        const errorText = await response.text();
+        console.error('Failed to send notification to backend:', response.status, errorText);
+        return false;
+      }
+    } catch (error) {
+      console.error('Error sending notification to backend:', error);
+      return false;
+    }
+  }
   public async sendTokenToBackend(token: string, userId: string, authToken?: string): Promise<boolean> {
     try {
       const headers: Record<string, string> = {

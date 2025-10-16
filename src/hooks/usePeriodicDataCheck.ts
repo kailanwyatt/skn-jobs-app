@@ -33,11 +33,27 @@ export const usePeriodicDataCheck = (intervalMs: number = 30000) => {
       
       if (timestampsResponse.success) {
         const { jobs_last_modified, services_last_modified } = timestampsResponse.data;
+        console.log('Received timestamps:', { jobs_last_modified, services_last_modified });
         
         // Check for new data since last known timestamps
-        const checkResponse = await apiService.request(
-          `${API_ENDPOINTS.CHECK_NEW_DATA.GET}?jobs_since=${lastJobsTimestampRef.current || ''}&services_since=${lastServicesTimestampRef.current || ''}`
-        );
+        // Only include timestamps if they exist and are valid
+        const params = new URLSearchParams();
+        if (lastJobsTimestampRef.current && lastJobsTimestampRef.current.trim()) {
+          console.log('Adding jobs_since:', lastJobsTimestampRef.current);
+          params.append('jobs_since', lastJobsTimestampRef.current);
+        }
+        if (lastServicesTimestampRef.current && lastServicesTimestampRef.current.trim()) {
+          console.log('Adding services_since:', lastServicesTimestampRef.current);
+          params.append('services_since', lastServicesTimestampRef.current);
+        }
+        
+        const queryString = params.toString();
+        const endpoint = queryString ? 
+          `${API_ENDPOINTS.CHECK_NEW_DATA.GET}?${queryString}` : 
+          API_ENDPOINTS.CHECK_NEW_DATA.GET;
+        
+        console.log('Checking new data with endpoint:', endpoint);
+        const checkResponse = await apiService.request(endpoint);
         
         if (checkResponse.success) {
           const { has_new_jobs, has_new_services, new_jobs_count, new_services_count } = checkResponse.data;

@@ -11,6 +11,7 @@ import {
   FlatList,
   Image,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { launchImageLibraryAsync, MediaTypeOptions, requestMediaLibraryPermissionsAsync } from 'expo-image-picker';
 import { useApp } from '../contexts/AppContext';
@@ -103,13 +104,14 @@ export const CreateServiceScreen: React.FC<CreateServiceScreenProps> = ({ naviga
 
     const result = await launchImageLibraryAsync({
       mediaTypes: MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [4, 3],
+      allowsMultipleSelection: true,
+      selectionLimit: 5 - photos.length, // Limit based on remaining slots
       quality: 0.8,
     });
 
-    if (!result.canceled && result.assets[0]) {
-      setPhotos(prev => [...prev, result.assets[0].uri]);
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      const newPhotos = result.assets.map(asset => asset.uri);
+      setPhotos(prev => [...prev, ...newPhotos]);
     }
   };
 
@@ -162,14 +164,15 @@ export const CreateServiceScreen: React.FC<CreateServiceScreenProps> = ({ naviga
   };
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color="#333" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Create Service</Text>
-        <View style={{ width: 24 }} />
-      </View>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScrollView style={styles.scrollContainer}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Ionicons name="arrow-back" size={24} color="#333" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Create Service</Text>
+          <View style={{ width: 24 }} />
+        </View>
 
       <View style={styles.content}>
         <View style={styles.formGroup}>
@@ -249,11 +252,11 @@ export const CreateServiceScreen: React.FC<CreateServiceScreenProps> = ({ naviga
             {photos.length < 5 && (
               <TouchableOpacity style={styles.addPhotoButton} onPress={pickImage}>
                 <Ionicons name="camera-outline" size={24} color="#666" />
-                <Text style={styles.addPhotoText}>Add Photo</Text>
+                <Text style={styles.addPhotoText}>Add Photos</Text>
               </TouchableOpacity>
             )}
           </View>
-          <Text style={styles.photoHint}>Add up to 5 photos to showcase your service</Text>
+          <Text style={styles.photoHint}>Select multiple photos to showcase your service (up to 5 total)</Text>
         </View>
 
         <TouchableOpacity style={styles.createButton} onPress={handleCreateService}>
@@ -336,7 +339,8 @@ export const CreateServiceScreen: React.FC<CreateServiceScreenProps> = ({ naviga
           </View>
         </View>
       </Modal>
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
@@ -345,11 +349,14 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f8f9fa',
   },
+  scrollContainer: {
+    flex: 1,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 50,
+    paddingTop: 16,
     paddingBottom: 20,
     paddingHorizontal: 20,
     backgroundColor: '#fff',

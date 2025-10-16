@@ -11,12 +11,14 @@ import {
   FlatList,
   Image,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 // @ts-ignore
 import * as ImagePicker from 'expo-image-picker';
 import { useApp } from '../contexts/AppContext';
 import { Island } from '../types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { formatBudgetForSubmission, getBudgetPlaceholder } from '../utils/budgetUtils';
 
 interface PostJobScreenProps {
   navigation: any;
@@ -104,13 +106,14 @@ export const PostJobScreen: React.FC<PostJobScreenProps> = ({ navigation }) => {
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [4, 3],
+      allowsMultipleSelection: true,
+      selectionLimit: 5 - photos.length, // Limit based on remaining slots
       quality: 0.8,
     });
 
-    if (!result.canceled && result.assets[0]) {
-      setPhotos(prev => [...prev, result.assets[0].uri]);
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      const newPhotos = result.assets.map(asset => asset.uri);
+      setPhotos(prev => [...prev, ...newPhotos]);
     }
   };
 
@@ -144,7 +147,7 @@ export const PostJobScreen: React.FC<PostJobScreenProps> = ({ navigation }) => {
       const result = await createJob({
         title,
         description,
-        budget: parseFloat(budget),
+        budget: formatBudgetForSubmission(budget),
         category: selectedCategory,
         location: selectedLocation,
         budget_type: 'fixed',
@@ -164,14 +167,15 @@ export const PostJobScreen: React.FC<PostJobScreenProps> = ({ navigation }) => {
   };
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color="#333" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Post a Job</Text>
-        <View style={{ width: 24 }} />
-      </View>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScrollView style={styles.scrollContainer}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Ionicons name="arrow-back" size={24} color="#333" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Post a Job</Text>
+          <View style={{ width: 24 }} />
+        </View>
 
       <View style={styles.content}>
         <View style={styles.formGroup}>
@@ -200,10 +204,9 @@ export const PostJobScreen: React.FC<PostJobScreenProps> = ({ navigation }) => {
           <Text style={styles.label}>Budget *</Text>
           <TextInput
             style={styles.input}
-            placeholder="Enter your budget (e.g., 100)"
+            placeholder={getBudgetPlaceholder()}
             value={budget}
             onChangeText={setBudget}
-            keyboardType="numeric"
           />
         </View>
 
@@ -252,11 +255,11 @@ export const PostJobScreen: React.FC<PostJobScreenProps> = ({ navigation }) => {
             {photos.length < 5 && (
               <TouchableOpacity style={styles.addPhotoButton} onPress={pickImage}>
                 <Ionicons name="camera-outline" size={24} color="#666" />
-                <Text style={styles.addPhotoText}>Add Photo</Text>
+                <Text style={styles.addPhotoText}>Add Photos</Text>
               </TouchableOpacity>
             )}
           </View>
-          <Text style={styles.photoHint}>Add up to 5 photos to showcase your job</Text>
+          <Text style={styles.photoHint}>Select multiple photos to showcase your job (up to 5 total)</Text>
         </View>
 
         <TouchableOpacity style={styles.postButton} onPress={handlePostJob}>
@@ -339,7 +342,8 @@ export const PostJobScreen: React.FC<PostJobScreenProps> = ({ navigation }) => {
           </View>
         </View>
       </Modal>
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
@@ -348,11 +352,14 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f8f9fa',
   },
+  scrollContainer: {
+    flex: 1,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 50,
+    paddingTop: 16,
     paddingBottom: 20,
     paddingHorizontal: 20,
     backgroundColor: '#fff',

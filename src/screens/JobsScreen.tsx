@@ -19,6 +19,7 @@ import { Header } from '../components/Header';
 import { Categories } from '../components/Categories';
 import { NewDataNotification } from '../components/NewDataNotification';
 import { usePeriodicDataCheck } from '../hooks/usePeriodicDataCheck';
+import { formatBudgetForDisplay } from '../utils/budgetUtils';
 
 // Utility function to decode HTML entities
 const decodeHtmlEntities = (text: string): string => {
@@ -160,7 +161,7 @@ export const JobsScreen: React.FC<JobsScreenProps> = ({ navigation }) => {
           <Text style={styles.sectionTitle}>
             Job Postings
           </Text>
-          <TouchableOpacity>
+          <TouchableOpacity onPress={() => navigation.navigate('Jobs')}>
             <Text style={styles.viewAllText}>View all</Text>
           </TouchableOpacity>
         </View>
@@ -204,7 +205,7 @@ export const JobsScreen: React.FC<JobsScreenProps> = ({ navigation }) => {
               <View style={styles.itemMeta}>
                 <View style={styles.itemMetaItem}>
                   <Text style={styles.itemPrice}>
-                    Budget: ${String((item as any).budget || 0)}
+                    Budget: {formatBudgetForDisplay((item as any).budget)}
                   </Text>
                 </View>
                 <View style={styles.itemMetaItem}>

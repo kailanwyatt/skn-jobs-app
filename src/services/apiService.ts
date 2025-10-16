@@ -389,7 +389,7 @@ class ApiService {
   async createJob(jobData: {
     title: string;
     description: string;
-    budget: number;
+    budget: string | number;
     category?: string;
     location: string;
     budget_type?: string;
@@ -1041,15 +1041,37 @@ class ApiService {
       // Create FormData for file upload
       const formData = new FormData();
       
+      // Detect file type and extension from URI
+      const fileExtension = this.getFileExtension(imageUri);
+      const mimeType = this.getMimeType(fileExtension);
+      
+      console.log('Image upload debug:', {
+        originalUri: imageUri,
+        detectedExtension: fileExtension,
+        detectedMimeType: mimeType
+      });
+      
       // For React Native, we need to create a file object
       const file = {
         uri: imageUri,
-        type: 'image/jpeg', // Default type, could be improved by detecting actual type
-        name: `image_${Date.now()}.jpg`,
+        type: mimeType,
+        name: `image_${Date.now()}.${fileExtension}`,
       } as any;
       
       console.log('Uploading file:', file);
-      formData.append('file', file);
+      
+      // Try different approaches for FormData
+      try {
+        formData.append('file', file);
+      } catch (error) {
+        console.log('FormData append failed, trying alternative approach:', error);
+        // Alternative approach for React Native
+        formData.append('file', {
+          uri: imageUri,
+          type: mimeType,
+          name: `image_${Date.now()}.${fileExtension}`,
+        });
+      }
       
       const response = await fetch(`${this.getBaseUrl()}${API_ENDPOINTS.UPLOAD}`, {
         method: 'POST',
@@ -1139,6 +1161,115 @@ class ApiService {
       console.error('API Request failed:', error);
       throw new Error(`API Error: ${error}`);
     }
+  }
+
+  /**
+   * Test upload function for debugging
+   */
+  async testUpload(imageUri: string): Promise<any> {
+    try {
+      console.log('Testing upload with URI:', imageUri);
+      
+      const fileExtension = this.getFileExtension(imageUri);
+      const mimeType = this.getMimeType(fileExtension);
+      
+      console.log('Test upload debug:', {
+        originalUri: imageUri,
+        detectedExtension: fileExtension,
+        detectedMimeType: mimeType
+      });
+      
+      const formData = new FormData();
+      const file = {
+        uri: imageUri,
+        type: mimeType,
+        name: `test_image_${Date.now()}.${fileExtension}`,
+      } as any;
+      
+      formData.append('file', file);
+      
+      const response = await fetch(`${this.getBaseUrl()}${API_ENDPOINTS.UPLOAD}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.token}`,
+        },
+        body: formData,
+      });
+
+      const responseText = await response.text();
+      console.log('Test upload response status:', response.status);
+      console.log('Test upload response text:', responseText);
+      
+      return {
+        status: response.status,
+        response: responseText,
+        fileInfo: file
+      };
+    } catch (error) {
+      console.error('Test upload error:', error);
+      return { error: error.message };
+    }
+  }
+
+  /**
+   * Get file extension from URI
+   */
+  private getFileExtension(uri: string): string {
+    // Extract extension from URI
+    const match = uri.match(/\.([a-zA-Z0-9]+)(\?|$)/);
+    if (match) {
+      return match[1].toLowerCase();
+    }
+    
+    // For React Native ImagePicker, try to detect from URI path
+    if (uri.includes('ImagePicker')) {
+      // If it's from ImagePicker and no extension, default to jpg
+      return 'jpg';
+    }
+    
+    // Check if it's a data URI
+    if (uri.startsWith('data:')) {
+      const mimeMatch = uri.match(/data:image\/([a-zA-Z0-9]+);/);
+      if (mimeMatch) {
+        const mimeType = mimeMatch[1].toLowerCase();
+        // Convert MIME type to extension
+        const mimeToExt: { [key: string]: string } = {
+          'jpeg': 'jpg',
+          'jpg': 'jpg',
+          'png': 'png',
+          'gif': 'gif',
+          'webp': 'webp',
+          'heic': 'heic',
+          'heif': 'heif',
+          'bmp': 'bmp',
+          'tiff': 'tiff',
+        };
+        return mimeToExt[mimeType] || 'jpg';
+      }
+    }
+    
+    // Default to jpg if no extension found
+    return 'jpg';
+  }
+
+  /**
+   * Get MIME type from file extension
+   */
+  private getMimeType(extension: string): string {
+    const mimeTypes: { [key: string]: string } = {
+      'jpg': 'image/jpeg',
+      'jpeg': 'image/jpeg',
+      'png': 'image/png',
+      'gif': 'image/gif',
+      'webp': 'image/webp',
+      'heic': 'image/heic',
+      'heif': 'image/heif',
+      'bmp': 'image/bmp',
+      'tiff': 'image/tiff',
+      'svg': 'image/svg+xml',
+    };
+    
+    return mimeTypes[extension] || 'image/jpeg';
   }
 }
 

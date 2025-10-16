@@ -1,5 +1,12 @@
-import * as Linking from 'expo-linking';
 import { NavigationContainerRef } from '@react-navigation/native';
+
+// Conditionally import expo-linking to handle Expo Go compatibility
+let Linking: any = null;
+try {
+  Linking = require('expo-linking');
+} catch (error) {
+  console.warn('expo-linking not available in Expo Go. Deep linking will be disabled.');
+}
 
 export interface DeepLinkData {
   screen: string;
@@ -39,6 +46,11 @@ class DeepLinkService {
    * Parse deep link URL and extract data
    */
   public parseDeepLink(url: string): DeepLinkData | null {
+    if (!Linking) {
+      console.warn('DeepLinkService: expo-linking not available');
+      return null;
+    }
+    
     try {
       console.log('DeepLinkService: Parsing URL:', url);
       
@@ -324,6 +336,11 @@ class DeepLinkService {
    * Initialize deep link listeners
    */
   public initializeDeepLinks() {
+    if (!Linking) {
+      console.warn('DeepLinkService: expo-linking not available, skipping initialization');
+      return;
+    }
+    
     // Handle initial URL (when app is opened via deep link)
     Linking.getInitialURL().then((url) => {
       if (url) {

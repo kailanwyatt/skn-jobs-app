@@ -5,6 +5,7 @@ import { apiService } from '../services/apiService';
 import { otpService } from '../services/otpService';
 import NotificationService from '../services/notificationService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { API_ENDPOINTS } from '../config/api';
 
 interface AppContextType {
   selectedIsland: Island;
@@ -44,7 +45,7 @@ interface AppContextType {
   createJob: (jobData: {
     title: string;
     description: string;
-    budget: number;
+    budget: string | number;
     category?: string;
     location: string;
     budget_type?: string;
@@ -66,7 +67,9 @@ interface AppContextType {
     email?: string;
     phone?: string;
     bio?: string;
+    profile_photo?: string;
   }) => Promise<void>;
+  refreshUserProfile: () => Promise<void>;
   updateJob: (jobId: string, jobData: any) => Promise<{ success: boolean; job: Job; message: string }>;
   deleteJob: (jobId: string) => Promise<{ success: boolean; message: string }>;
   updateService: (serviceId: string, serviceData: any) => Promise<{ success: boolean; service: Service; message: string }>;
@@ -474,7 +477,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   const createJob = async (jobData: {
     title: string;
     description: string;
-    budget: number;
+    budget: string | number;
     category?: string;
     location: string;
     budget_type?: string;
@@ -517,16 +520,39 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     }
   };
 
+  const refreshUserProfile = async () => {
+    try {
+      if (!isAuthenticated || !user) return;
+      
+      // Fetch fresh user data from server
+      const response = await apiService.request(API_ENDPOINTS.PROFILE.GET) as any;
+      if (response.success && response.data) {
+        setUser(response.data);
+        console.log('AppContext: Refreshed user profile:', response.data);
+        await StorageService.setUserData(response.data);
+      }
+    } catch (error) {
+      console.error('Failed to refresh user profile:', error);
+    }
+  };
+
   const updateUserProfile = async (profileData: {
     display_name?: string;
     email?: string;
     phone?: string;
     bio?: string;
+    profile_photo?: string;
   }) => {
     try {
-      await apiService.updateUserProfile(profileData);
-      // Update the user state with the new data
-      setUser(prev => prev ? { ...prev, ...profileData } : null);
+      const result = await apiService.updateUserProfile(profileData);
+      
+      // Update the user state with the complete updated user data from server
+      if (result.success && result.user) {
+        setUser(result.user);
+      } else {
+        // Fallback: update local state with provided data
+        setUser(prev => prev ? { ...prev, ...profileData } : null);
+      }
     } catch (error) {
       console.error('Profile update failed:', error);
       throw error;
@@ -985,6 +1011,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     createJob,
     createService,
     updateUserProfile,
+    refreshUserProfile,
     updateJob,
     deleteJob,
     updateService,

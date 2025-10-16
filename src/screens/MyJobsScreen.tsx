@@ -249,13 +249,6 @@ export const MyJobsScreen: React.FC<MyJobsScreenProps> = ({ navigation }) => {
         }
       />
 
-      {/* Coming Soon Notice */}
-      <View style={styles.noticeContainer}>
-        <Ionicons name="information-circle" size={24} color="#FF6B35" />
-        <Text style={styles.noticeText}>
-          Advanced job management features are coming soon! You'll be able to edit jobs, manage applications, and track job performance.
-        </Text>
-      </View>
     </View>
   );
 };
@@ -431,20 +424,5 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
-  },
-  noticeContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#fff3e0',
-    borderRadius: 8,
-    padding: 16,
-    margin: 20,
-  },
-  noticeText: {
-    flex: 1,
-    fontSize: 14,
-    color: '#e65100',
-    marginLeft: 12,
-    lineHeight: 20,
   },
 });

@@ -16,6 +16,7 @@ import { useApp } from '../contexts/AppContext';
 import { IslandToggle } from '../components/IslandToggle';
 import { Header } from '../components/Header';
 import { SearchSection } from '../components/SearchSection';
+import { formatBudgetForDisplay } from '../utils/budgetUtils';
 
 interface CategoryDetailsScreenProps {
   navigation: any;
@@ -300,11 +301,12 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
       )}
 
       {/* Featured Vendors - Only show if vendors exist */}
+      {/*
       {featuredVendors.length > 0 && (
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Featured Vendors</Text>
-            <TouchableOpacity>
+            <TouchableOpacity onPress={() => navigation.navigate('Workers')}>
               <Text style={styles.viewAllText}>View all</Text>
             </TouchableOpacity>
           </View>
@@ -334,6 +336,7 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
           </ScrollView>
         </View>
       )}
+      */}
 
       {/* Items List - Only show if items exist */}
       {items.length > 0 && (
@@ -344,7 +347,16 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
                activeTab === 'services' ? 'Services' : 
                'Jobs and Services'} ({items.length})
             </Text>
-            <TouchableOpacity>
+            <TouchableOpacity onPress={() => {
+              if (activeTab === 'jobs') {
+                navigation.navigate('Jobs');
+              } else if (activeTab === 'services') {
+                navigation.navigate('Services');
+              } else {
+                // For 'all' tab, navigate to Jobs as default
+                navigation.navigate('Jobs');
+              }
+            }}>
               <Text style={styles.viewAllText}>View all</Text>
             </TouchableOpacity>
           </View>
@@ -392,7 +404,7 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
                   <View style={styles.itemMetaItem}>
                     <Text style={styles.itemPrice}>
                       {'budget' in item 
-                        ? `Budget: $${String((item as any).budget || 0)}` 
+                        ? `Budget: ${formatBudgetForDisplay((item as any).budget)}` 
                         : `From $${String((item as any).price || 0)}`
                       }
                     </Text>

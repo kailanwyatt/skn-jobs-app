@@ -15,6 +15,7 @@ import { useApp } from '../contexts/AppContext';
 import { IslandToggle } from '../components/IslandToggle';
 import { SearchSection } from '../components/SearchSection';
 import { Header } from '../components/Header';
+import { formatBudgetForDisplay } from '../utils/budgetUtils';
 
 const { width } = Dimensions.get('window');
 
@@ -148,7 +149,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
               <View style={styles.jobMeta}>
                 <View style={styles.jobBudget}>
                   <Ionicons name="cash-outline" size={16} color="#2E7D32" />
-                  <Text style={styles.budgetText}>${(job as any).budget}</Text>
+                  <Text style={styles.budgetText}>{formatBudgetForDisplay((job as any).budget)}</Text>
                 </View>
                 <View style={styles.jobLocation}>
                   <Ionicons name="location-outline" size={14} color="#666" />

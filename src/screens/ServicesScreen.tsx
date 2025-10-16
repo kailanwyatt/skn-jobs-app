@@ -156,7 +156,7 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
           <Text style={styles.sectionTitle}>
             Service Offerings
           </Text>
-          <TouchableOpacity>
+          <TouchableOpacity onPress={() => navigation.navigate('Services')}>
             <Text style={styles.viewAllText}>View all</Text>
           </TouchableOpacity>
         </View>
@@ -518,6 +518,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  itemFooterItem: {
+    flex: 1,
   },
   itemDate: {
     fontSize: 12,
