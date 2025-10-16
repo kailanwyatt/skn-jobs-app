@@ -42,11 +42,12 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation
   // Update form fields when user data changes
   useEffect(() => {
     if (user) {
-      setName(user.display_name || user.first_name || '');
+      setName(user.display_name || user.first_name || user?.name || '');
       setEmail(user.email || '');
       setPhone(user.phone || '');
       setBio(user.bio || '');
       setProfilePhoto(user.avatar_url || null);
+      console.log('User data:', user);
     }
   }, [user]);
 

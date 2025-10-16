@@ -198,7 +198,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
               style={styles.profileImage} 
             />
             <View style={styles.userInfo}>
-              <Text style={styles.userName}>{decodeHtmlEntities(String(user.display_name || user.first_name || 'User'))}</Text>
+              <Text style={styles.userName}>{decodeHtmlEntities(String(user.display_name || user?.name || user.first_name || 'User'))}</Text>
               {/* Account Status Indicator */}
               <View style={[
                 styles.statusBadge,
