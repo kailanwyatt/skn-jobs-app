@@ -4,6 +4,8 @@ import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text, View, ActivityIndicator, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTabBarStyle } from './src/utils/safeAreaUtils';
 
 // Context
 import { AppProvider, useApp } from './src/contexts/AppContext';
@@ -56,27 +58,13 @@ const Tab = createBottomTabNavigator();
 
 // Main Tab Navigator
 const MainTabNavigator = () => {
+  const tabBarStyle = useTabBarStyle();
+  
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarStyle: {
-          backgroundColor: '#fff',
-          borderTopLeftRadius: 20,
-          borderTopRightRadius: 20,
-          borderTopWidth: 0,
-          paddingBottom: 8,
-          paddingTop: 8,
-          height: 70,
-          shadowColor: '#000',
-          shadowOffset: {
-            width: 0,
-            height: -4,
-          },
-          shadowOpacity: 0.1,
-          shadowRadius: 8,
-          elevation: 10,
-        },
+        tabBarStyle,
         tabBarActiveTintColor: '#FF6B35',
         tabBarInactiveTintColor: '#8E8E93',
         tabBarLabelStyle: {

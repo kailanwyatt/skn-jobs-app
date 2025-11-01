@@ -9,13 +9,14 @@ import {
   Dimensions,
   TextInput,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { IslandToggle } from '../components/IslandToggle';
 import { SearchSection } from '../components/SearchSection';
 import { Header } from '../components/Header';
 import { formatBudgetForDisplay } from '../utils/budgetUtils';
+import { useTabBarBottomSpacing } from '../utils/safeAreaUtils';
 
 const { width } = Dimensions.get('window');
 
@@ -36,6 +37,7 @@ interface LandingPageProps {
 
 export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
   const { selectedIsland, services, jobs, categories, loading } = useApp();
+  const bottomSpacing = useTabBarBottomSpacing();
 
   const filteredServices = services.filter(service => {
     if (selectedIsland === 'both') return true;
@@ -257,7 +259,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
       </View>
 
       {/* Bottom Spacing for Tab Bar */}
-        <View style={styles.bottomSpacing} />
+        <View style={[styles.bottomSpacing, { height: bottomSpacing }]} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -581,6 +583,6 @@ const styles = StyleSheet.create({
     fontWeight: '400',
   },
   bottomSpacing: {
-    height: 100,
+    // Height is set dynamically based on safe area insets
   },
 });
