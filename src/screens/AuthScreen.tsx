@@ -11,7 +11,9 @@ import {
   ScrollView,
   ActivityIndicator,
   Modal,
+  Image,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { ENV } from '../utils/env';
@@ -152,7 +154,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
       if (otpResult.success) {
         Alert.alert(
           'Password Reset Requested',
-          'We have sent an OTP to your phone number. Please check your messages.',
+          'We have sent an access code to your phone number. Please check your messages.',
           [
             { text: 'OK', onPress: () => {
               // Navigate to OTP verification for password reset with new password
@@ -197,8 +199,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
       
       if (otpResult.success) {
         Alert.alert(
-          'OTP Sent',
-          'We have sent an OTP to your phone number. Please check your messages.',
+          'Access Code Sent',
+          'We have sent an access code to your phone number. Please check your messages.',
           [
             { text: 'OK', onPress: () => {
               // Navigate to OTP verification for login
@@ -216,20 +218,25 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
 
     } catch (error) {
       console.error('Phone login error:', error);
-      Alert.alert('Error', 'Failed to send OTP. Please try again.');
+      Alert.alert('Error', 'Failed to send access code. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView
+        style={styles.keyboardContainer}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.header}>
-          <Text style={styles.title}>SKN Jobs</Text>
+          <Image 
+            source={require('../../assets/skn-jobs-logo.png')} 
+            style={styles.logo}
+            resizeMode="contain"
+          />
           <Text style={styles.subtitle}>
             {isLogin ? 'Welcome back!' : 'Join our community'}
           </Text>
@@ -265,7 +272,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
                     styles.loginMethodText,
                     loginMethod === 'phone' && styles.loginMethodTextActive
                   ]}>
-                    Phone & OTP
+                    Login with Phone
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -340,7 +347,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
                       <ActivityIndicator color="#fff" size="small" />
                     ) : (
                       <Text style={styles.authButtonText}>
-                        {loading ? 'Sending...' : 'Send OTP'}
+                        {loading ? 'Sending...' : 'Send Access Code'}
                       </Text>
                     )}
                   </TouchableOpacity>
@@ -449,7 +456,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
               
               <View style={styles.modalBody}>
                 <Text style={styles.modalDescription}>
-                  Enter your phone number and new password. We'll send an OTP to verify your identity.
+                  Enter your phone number and new password. We'll send an access code to verify your identity.
                 </Text>
                 
                 <View style={styles.inputContainer}>
@@ -485,7 +492,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
                     <ActivityIndicator color="#fff" size="small" />
                   ) : (
                     <Text style={styles.authButtonText}>
-                      {loading ? 'Sending...' : 'Send Reset Code'}
+                      {loading ? 'Sending...' : 'Send Access Code'}
                     </Text>
                   )}
                 </TouchableOpacity>
@@ -494,7 +501,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
           </View>
         </Modal>
       </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 
@@ -502,6 +510,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f8f9fa',
+  },
+  keyboardContainer: {
+    flex: 1,
   },
   scrollContainer: {
     flexGrow: 1,
@@ -512,11 +523,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 40,
   },
-  title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#2E7D32',
-    marginBottom: 8,
+  logo: {
+    width: 200,
+    height: 60,
+    marginBottom: 16,
   },
   subtitle: {
     fontSize: 16,

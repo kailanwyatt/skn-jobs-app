@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
+import { formatDateWithFallback } from '../utils/dateUtils';
 
 interface ApplicationsScreenProps {
   navigation: any;
@@ -266,7 +267,7 @@ export const ApplicationsScreen: React.FC<ApplicationsScreenProps> = ({ navigati
         )}
 
         <Text style={styles.applicationDate}>
-          Applied on {new Date(item.createdAt).toLocaleDateString()}
+          Applied on {formatDateWithFallback(item.createdAt)}
         </Text>
       </View>
 

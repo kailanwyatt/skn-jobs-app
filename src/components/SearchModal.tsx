@@ -361,8 +361,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                   { key: 'all', label: 'All' },
                   { key: 'services', label: 'Services' },
                   { key: 'jobs', label: 'Jobs' },
-                  { key: 'providers', label: 'Providers' },
-                  { key: 'categories', label: 'Categories' }
+                  { key: 'providers', label: 'Providers' }
                 ].map(tab => (
                   <TouchableOpacity
                     key={tab.key}

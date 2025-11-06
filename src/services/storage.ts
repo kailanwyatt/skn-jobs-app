@@ -5,6 +5,7 @@ const STORAGE_KEYS = {
   ISLAND_PREFERENCE: 'island_preference',
   USER_TOKEN: 'user_token',
   USER_DATA: 'user_data',
+  REFRESH_TOKEN: 'refresh_token',
 } as const;
 
 export const StorageService = {
@@ -14,7 +15,9 @@ export const StorageService = {
       const preference = await AsyncStorage.getItem(STORAGE_KEYS.ISLAND_PREFERENCE);
       return (preference as Island) || 'both';
     } catch (error) {
-      console.error('Error getting island preference:', error);
+      if (__DEV__) {
+        console.error('Error getting island preference:', error);
+      }
       return 'both';
     }
   },
@@ -23,7 +26,9 @@ export const StorageService = {
     try {
       await AsyncStorage.setItem(STORAGE_KEYS.ISLAND_PREFERENCE, island);
     } catch (error) {
-      console.error('Error setting island preference:', error);
+      if (__DEV__) {
+        console.error('Error setting island preference:', error);
+      }
     }
   },
 
@@ -33,7 +38,9 @@ export const StorageService = {
     try {
       return await AsyncStorage.getItem(STORAGE_KEYS.USER_TOKEN);
     } catch (error) {
-      console.error('Error getting user token:', error);
+      if (__DEV__) {
+        console.error('Error getting user token:', error);
+      }
       return null;
     }
   },
@@ -42,7 +49,9 @@ export const StorageService = {
     try {
       await AsyncStorage.setItem(STORAGE_KEYS.USER_TOKEN, token);
     } catch (error) {
-      console.error('Error setting user token:', error);
+      if (__DEV__) {
+        console.error('Error setting user token:', error);
+      }
     }
   },
 
@@ -51,7 +60,9 @@ export const StorageService = {
       const data = await AsyncStorage.getItem(STORAGE_KEYS.USER_DATA);
       return data ? JSON.parse(data) : null;
     } catch (error) {
-      console.error('Error getting user data:', error);
+      if (__DEV__) {
+        console.error('Error getting user data:', error);
+      }
       return null;
     }
   },
@@ -60,7 +71,9 @@ export const StorageService = {
     try {
       await AsyncStorage.setItem(STORAGE_KEYS.USER_DATA, JSON.stringify(userData));
     } catch (error) {
-      console.error('Error setting user data:', error);
+      if (__DEV__) {
+        console.error('Error setting user data:', error);
+      }
     }
   },
 
@@ -68,7 +81,9 @@ export const StorageService = {
     try {
       await AsyncStorage.removeItem(STORAGE_KEYS.USER_TOKEN);
     } catch (error) {
-      console.error('Error removing user token:', error);
+      if (__DEV__) {
+        console.error('Error removing user token:', error);
+      }
     }
   },
 
@@ -76,7 +91,41 @@ export const StorageService = {
     try {
       await AsyncStorage.removeItem(STORAGE_KEYS.USER_DATA);
     } catch (error) {
-      console.error('Error removing user data:', error);
+      if (__DEV__) {
+        console.error('Error removing user data:', error);
+      }
+    }
+  },
+
+  // Refresh token (optional - for token refresh functionality)
+  async getRefreshToken(): Promise<string | null> {
+    try {
+      return await AsyncStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+    } catch (error) {
+      if (__DEV__) {
+        console.error('Error getting refresh token:', error);
+      }
+      return null;
+    }
+  },
+
+  async setRefreshToken(token: string): Promise<void> {
+    try {
+      await AsyncStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, token);
+    } catch (error) {
+      if (__DEV__) {
+        console.error('Error setting refresh token:', error);
+      }
+    }
+  },
+
+  async removeRefreshToken(): Promise<void> {
+    try {
+      await AsyncStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
+    } catch (error) {
+      if (__DEV__) {
+        console.error('Error removing refresh token:', error);
+      }
     }
   },
 
@@ -87,7 +136,9 @@ export const StorageService = {
         STORAGE_KEYS.USER_DATA,
       ]);
     } catch (error) {
-      console.error('Error clearing user data:', error);
+      if (__DEV__) {
+        console.error('Error clearing user data:', error);
+      }
     }
   },
 
@@ -96,7 +147,9 @@ export const StorageService = {
     try {
       await AsyncStorage.removeItem(STORAGE_KEYS.ISLAND_PREFERENCE);
     } catch (error) {
-      console.error('Error clearing preferences:', error);
+      if (__DEV__) {
+        console.error('Error clearing preferences:', error);
+      }
     }
   }
 };

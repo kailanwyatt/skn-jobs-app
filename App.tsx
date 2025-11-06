@@ -2,9 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Text, View, ActivityIndicator, StyleSheet } from 'react-native';
+import { Text, View, ActivityIndicator, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarStyle } from './src/utils/safeAreaUtils';
 
 // Context
@@ -49,6 +49,7 @@ import { EditServiceScreen } from './src/screens/EditServiceScreen';
 import { IslandToggle } from './src/components/IslandToggle';
 import { SplashScreen } from './src/components/SplashScreen';
 import NotificationHandler from './src/components/NotificationHandler';
+import { ErrorBoundary } from './src/components/ErrorBoundary';
 
 // Services
 import DeepLinkService from './src/services/deepLinkService';
@@ -156,6 +157,94 @@ const MainTabNavigator = () => {
   );
 };
 
+// Custom Header Component with Logo Icon (Facebook-style)
+const CustomHeader = ({ navigation, route, options }: any) => {
+  const canGoBack = navigation.canGoBack();
+  const insets = useSafeAreaInsets();
+  
+  // Get title from options or route name
+  const getTitle = () => {
+    if (options?.title) return options.title;
+    const routeName = route.name;
+    const titleMap: { [key: string]: string } = {
+      'ServiceDetails': 'Service Details',
+      'JobDetails': 'Job Details',
+      'VendorProfile': 'Profile',
+      'Profile': 'Profile',
+    };
+    return titleMap[routeName] || routeName;
+  };
+  
+  return (
+    <View style={[customHeaderStyles.header, { paddingTop: Math.max(insets.top, 12) }]}>
+      {canGoBack ? (
+        <TouchableOpacity 
+          style={customHeaderStyles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <Ionicons name="arrow-back" size={24} color="#333" />
+        </TouchableOpacity>
+      ) : (
+        <TouchableOpacity 
+          style={customHeaderStyles.logoButton}
+          onPress={() => navigation.navigate('MainTabs', { screen: 'Home' })}
+          activeOpacity={0.7}
+        >
+          <Image 
+            source={require('./assets/icon.png')} 
+            style={customHeaderStyles.logoIcon}
+            resizeMode="contain"
+          />
+        </TouchableOpacity>
+      )}
+      <View style={customHeaderStyles.titleContainer}>
+        <Text style={customHeaderStyles.title} numberOfLines={1}>
+          {getTitle()}
+        </Text>
+      </View>
+      <View style={customHeaderStyles.rightSpacer} />
+    </View>
+  );
+};
+
+const customHeaderStyles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+    minHeight: 56,
+  },
+  logoButton: {
+    padding: 4,
+    marginRight: 8,
+  },
+  logoIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+  },
+  backButton: {
+    padding: 8,
+    marginRight: 8,
+  },
+  titleContainer: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#333',
+  },
+  rightSpacer: {
+    width: 44, // Same width as back button to keep title centered
+  },
+});
+
 // Main Stack Navigator
 const AppNavigator = () => {
   const { isAuthenticated, user } = useApp();
@@ -164,13 +253,8 @@ const AppNavigator = () => {
     <Stack.Navigator
       initialRouteName="MainTabs"
       screenOptions={{
-        headerStyle: {
-          backgroundColor: '#2E7D32',
-        },
-        headerTintColor: '#fff',
-        headerTitleStyle: {
-          fontWeight: 'bold',
-        },
+        header: (props) => <CustomHeader {...props} />,
+        headerShown: true,
       }}
     >
       <Stack.Screen
@@ -178,7 +262,6 @@ const AppNavigator = () => {
         component={MainTabNavigator}
         options={{ 
           headerShown: false,
-          title: ''
         }}
       />
       <Stack.Screen
@@ -193,7 +276,6 @@ const AppNavigator = () => {
         component={ServiceDetailsScreen}
         options={{
           headerShown: true,
-          title: '',
         }}
       />
       <Stack.Screen
@@ -201,7 +283,6 @@ const AppNavigator = () => {
         component={JobDetailsScreen}
         options={{
           headerShown: true,
-          title: '',
         }}
       />
       <Stack.Screen
@@ -209,7 +290,6 @@ const AppNavigator = () => {
         component={VendorProfileScreen}
         options={{
           headerShown: true,
-          title: '',
         }}
       />
       <Stack.Screen
@@ -244,6 +324,7 @@ const AppNavigator = () => {
         name="Profile"
         component={ProfileScreen}
         options={{
+          headerShown: true,
           title: 'Profile',
         }}
       />
@@ -430,9 +511,13 @@ const AppContent = () => {
 // Main App Component
 const App = () => {
   return (
-    <AppProvider>
-      <AppContent />
-    </AppProvider>
+    <SafeAreaProvider>
+      <ErrorBoundary>
+        <AppProvider>
+          <AppContent />
+        </AppProvider>
+      </ErrorBoundary>
+    </SafeAreaProvider>
   );
 };
 

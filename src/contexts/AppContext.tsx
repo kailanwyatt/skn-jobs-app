@@ -915,6 +915,15 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     }
   };
 
+  // Setup token refresh callback
+  useEffect(() => {
+    apiService.setOnTokenRefresh((newToken: string) => {
+      // Update token in storage and context
+      StorageService.setUserToken(newToken);
+      apiService.setToken(newToken);
+    });
+  }, []);
+
   // Load preferences from storage on app start
   useEffect(() => {
     const loadPreferences = async () => {
@@ -927,7 +936,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       if (userToken && userData) {
         apiService.setToken(userToken);
         setIsAuthenticated(true);
-      setUser(userData);
+        setUser(userData);
       }
     };
 

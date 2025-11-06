@@ -9,7 +9,7 @@ interface DataCheckResult {
   newServicesCount: number;
 }
 
-export const usePeriodicDataCheck = (intervalMs: number = 30000) => {
+export const usePeriodicDataCheck = (intervalMs: number = 60000, enabled: boolean = true) => {
   const { jobs, services, refreshJobs, refreshServices, apiService } = useApp();
   const [lastCheckTime, setLastCheckTime] = useState<number>(Date.now());
   const [hasNewData, setHasNewData] = useState<DataCheckResult>({
@@ -33,17 +33,23 @@ export const usePeriodicDataCheck = (intervalMs: number = 30000) => {
       
       if (timestampsResponse.success) {
         const { jobs_last_modified, services_last_modified } = timestampsResponse.data;
-        console.log('Received timestamps:', { jobs_last_modified, services_last_modified });
+        if (__DEV__) {
+          console.log('Received timestamps:', { jobs_last_modified, services_last_modified });
+        }
         
         // Check for new data since last known timestamps
         // Only include timestamps if they exist and are valid
         const params = new URLSearchParams();
         if (lastJobsTimestampRef.current && lastJobsTimestampRef.current.trim()) {
-          console.log('Adding jobs_since:', lastJobsTimestampRef.current);
+          if (__DEV__) {
+            console.log('Adding jobs_since:', lastJobsTimestampRef.current);
+          }
           params.append('jobs_since', lastJobsTimestampRef.current);
         }
         if (lastServicesTimestampRef.current && lastServicesTimestampRef.current.trim()) {
-          console.log('Adding services_since:', lastServicesTimestampRef.current);
+          if (__DEV__) {
+            console.log('Adding services_since:', lastServicesTimestampRef.current);
+          }
           params.append('services_since', lastServicesTimestampRef.current);
         }
         
@@ -52,7 +58,9 @@ export const usePeriodicDataCheck = (intervalMs: number = 30000) => {
           `${API_ENDPOINTS.CHECK_NEW_DATA.GET}?${queryString}` : 
           API_ENDPOINTS.CHECK_NEW_DATA.GET;
         
-        console.log('Checking new data with endpoint:', endpoint);
+        if (__DEV__) {
+          console.log('Checking new data with endpoint:', endpoint);
+        }
         const checkResponse = await apiService.request(endpoint);
         
         if (checkResponse.success) {
@@ -76,7 +84,9 @@ export const usePeriodicDataCheck = (intervalMs: number = 30000) => {
       setLastCheckTime(Date.now());
       
     } catch (error) {
-      console.error('Error checking for new data:', error);
+      if (__DEV__) {
+        console.error('Error checking for new data:', error);
+      }
       // Fallback: If new endpoints don't exist, silently fail
       // This ensures the app still works with older WordPress installations
     } finally {
@@ -94,15 +104,31 @@ export const usePeriodicDataCheck = (intervalMs: number = 30000) => {
   };
 
   useEffect(() => {
-    // Set up periodic checking
-    intervalRef.current = setInterval(checkForNewData, intervalMs);
+    // Only set up periodic checking if enabled (screen is focused)
+    if (enabled) {
+      // Start checking immediately when enabled
+      checkForNewData();
+      
+      // Set up periodic checking
+      intervalRef.current = setInterval(() => {
+        checkForNewData();
+      }, intervalMs);
+    } else {
+      // Clear interval when disabled (screen is not focused)
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    }
     
     return () => {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
+        intervalRef.current = null;
       }
     };
-  }, [intervalMs]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intervalMs, enabled]);
 
   // Initialize timestamps on first load
   useEffect(() => {

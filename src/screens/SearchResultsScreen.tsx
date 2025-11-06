@@ -16,6 +16,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { SearchService, SearchResult, SearchFilters } from '../services/searchService';
 import { Island } from '../types';
 import { useApp } from '../contexts/AppContext';
+import { formatDateWithFallback } from '../utils/dateUtils';
+import { useIsTablet, getGridColumns } from '../utils/responsiveUtils';
 
 const { width } = Dimensions.get('window');
 
@@ -42,6 +44,8 @@ export const SearchResultsScreen = ({
   const [filters, setFilters] = useState<SearchFilters>(initialFilters);
   const [showFilters, setShowFilters] = useState(false);
   const [sortBy, setSortBy] = useState<'relevance' | 'price' | 'date'>('relevance');
+  const { isTablet, isLargeTablet, width: screenWidth } = useIsTablet();
+  const gridColumns = getGridColumns(screenWidth);
 
   const searchService = SearchService.getInstance();
 
@@ -165,7 +169,7 @@ export const SearchResultsScreen = ({
 
         {item.createdAt && (
           <Text style={styles.dateText}>
-            {new Date(item.createdAt).toLocaleDateString()}
+            {formatDateWithFallback(item.createdAt)}
           </Text>
         )}
       </View>

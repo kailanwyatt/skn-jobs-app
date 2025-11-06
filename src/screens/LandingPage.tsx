@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -17,8 +17,22 @@ import { SearchSection } from '../components/SearchSection';
 import { Header } from '../components/Header';
 import { formatBudgetForDisplay } from '../utils/budgetUtils';
 import { useTabBarBottomSpacing } from '../utils/safeAreaUtils';
+import { apiService } from '../services/apiService';
+import { formatDateWithFallback } from '../utils/dateUtils';
+import { useIsTablet, getGridColumns, getCategoryGridColumns, getHorizontalPadding } from '../utils/responsiveUtils';
 
 const { width } = Dimensions.get('window');
+
+interface PromoBanner {
+  id: string;
+  tag: string;
+  title: string;
+  image: string;
+  backgroundColor: string;
+  actionUrl?: string | null;
+  enabled: boolean;
+  order: number;
+}
 
 // Utility function to decode HTML entities
 const decodeHtmlEntities = (text: string): string => {
@@ -38,6 +52,12 @@ interface LandingPageProps {
 export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
   const { selectedIsland, services, jobs, categories, loading } = useApp();
   const bottomSpacing = useTabBarBottomSpacing();
+  const [promoBanners, setPromoBanners] = useState<PromoBanner[]>([]);
+  const [bannersLoading, setBannersLoading] = useState(true);
+  const { isTablet, isLargeTablet, width: screenWidth } = useIsTablet();
+  const gridColumns = getGridColumns(screenWidth);
+  const categoryColumns = getCategoryGridColumns(screenWidth);
+  const horizontalPadding = getHorizontalPadding(screenWidth);
 
   const filteredServices = services.filter(service => {
     if (selectedIsland === 'both') return true;
@@ -53,6 +73,34 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
   const offeredServices = filteredServices.slice(0, 3);
 
   const serviceCategories = categories.slice(0, 6);
+
+  useEffect(() => {
+    loadPromoBanners();
+  }, []);
+
+  const loadPromoBanners = async () => {
+    try {
+      setBannersLoading(true);
+      const banners = await apiService.getPromoBanners();
+      // Filter only enabled banners and sort by order
+      const enabledBanners = banners
+        .filter((banner: PromoBanner) => banner.enabled !== false)
+        .sort((a: PromoBanner, b: PromoBanner) => (a.order || 0) - (b.order || 0));
+      setPromoBanners(enabledBanners);
+    } catch (error) {
+      console.error('Failed to load promo banners:', error);
+    } finally {
+      setBannersLoading(false);
+    }
+  };
+
+  const handleBannerPress = (banner: PromoBanner) => {
+    if (banner.actionUrl) {
+      // Navigate to action URL or handle banner click
+      // You can customize this based on your needs
+      console.log('Banner clicked:', banner.actionUrl);
+    }
+  };
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false}>
@@ -74,58 +122,124 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
             <Text style={styles.viewAllText}>View all</Text>
           </TouchableOpacity>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoriesScroll}>
-          {serviceCategories.map((category) => (
-            <TouchableOpacity
-              key={category.id}
-              style={styles.categoryCard}
-              onPress={() => navigation.navigate('CategoryDetails', { 
-                categoryId: category.id,
-                categoryName: category.name 
-              })}
-            >
-              <View style={styles.categoryIcon}>
-                <Ionicons name="briefcase-outline" size={24} color="#2E7D32" />
-              </View>
-              <Text style={styles.categoryName}>{decodeHtmlEntities(String(category.name || ''))}</Text>
-            </TouchableOpacity>
-          ))}
+        {isTablet ? (
+          <View style={[styles.categoriesGrid, { 
+            flexDirection: 'row', 
+            flexWrap: 'wrap',
+            justifyContent: 'flex-start',
+            gap: 16,
+          }]}>
+            {serviceCategories.map((category) => (
+              <TouchableOpacity
+                key={category.id}
+                style={[styles.categoryCard, {
+                  width: `${100 / categoryColumns}%`,
+                  minWidth: 140,
+                  maxWidth: 180,
+                }]}
+                onPress={() => navigation.navigate('CategoryDetails', { 
+                  categoryId: category.id,
+                  categoryName: category.name 
+                })}
+              >
+                <View style={styles.categoryIcon}>
+                  <Ionicons name="briefcase-outline" size={24} color="#2E7D32" />
+                </View>
+                <Text style={styles.categoryName}>{decodeHtmlEntities(String(category.name || ''))}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoriesScroll}>
+            {serviceCategories.map((category) => (
+              <TouchableOpacity
+                key={category.id}
+                style={styles.categoryCard}
+                onPress={() => navigation.navigate('CategoryDetails', { 
+                  categoryId: category.id,
+                  categoryName: category.name 
+                })}
+              >
+                <View style={styles.categoryIcon}>
+                  <Ionicons name="briefcase-outline" size={24} color="#2E7D32" />
+                </View>
+                <Text style={styles.categoryName}>{decodeHtmlEntities(String(category.name || ''))}</Text>
+              </TouchableOpacity>
+            ))}
           </ScrollView>
+        )}
         </View>
       )}
 
       {/* Promotional Banners */}
-      <View style={styles.section}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bannersScroll}>
-          <TouchableOpacity style={styles.promoBanner}>
-            <View style={styles.promoContent}>
-              <Text style={styles.promoTag}>#PromoToday</Text>
-              <Text style={styles.promoTitle}>Work with our best service provider</Text>
-              <TouchableOpacity style={styles.bookButton}>
-                <Text style={styles.bookButtonText}>Book</Text>
-              </TouchableOpacity>
+      {promoBanners.length > 0 && !bannersLoading && (
+        <View style={styles.section}>
+          {isTablet ? (
+            <View style={[styles.bannersGrid, {
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              gap: 16,
+            }]}>
+              {promoBanners.map((banner, index) => (
+                <TouchableOpacity
+                  key={banner.id || index}
+                  style={[
+                    styles.promoBanner,
+                    { 
+                      backgroundColor: banner.backgroundColor || '#FFE066',
+                      flex: isLargeTablet ? 1 : 1,
+                      minWidth: isLargeTablet ? 300 : 280,
+                      maxWidth: isLargeTablet ? '48%' : '100%',
+                    }
+                  ]}
+                  onPress={() => handleBannerPress(banner)}
+                >
+                  <View style={styles.promoContent}>
+                    <Text style={styles.promoTag}>{banner.tag}</Text>
+                    <Text style={styles.promoTitle}>{banner.title}</Text>
+                    <TouchableOpacity style={styles.bookButton}>
+                      <Text style={styles.bookButtonText}>Book</Text>
+                    </TouchableOpacity>
+                  </View>
+                  {banner.image && (
+                    <Image 
+                      source={{ uri: banner.image }} 
+                      style={styles.promoImage} 
+                    />
+                  )}
+                </TouchableOpacity>
+              ))}
             </View>
-            <Image 
-              source={{ uri: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120' }} 
-              style={styles.promoImage} 
-            />
-          </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.promoBannerSecondary}>
-            <View style={styles.promoContent}>
-              <Text style={styles.promoTag}>#Pro</Text>
-              <Text style={styles.promoTitle}>Professional services</Text>
-              <TouchableOpacity style={styles.bookButton}>
-                <Text style={styles.bookButtonText}>Book</Text>
-              </TouchableOpacity>
-            </View>
-            <Image 
-              source={{ uri: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=120' }} 
-              style={styles.promoImage} 
-            />
-          </TouchableOpacity>
-        </ScrollView>
-      </View>
+          ) : (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bannersScroll}>
+              {promoBanners.map((banner, index) => (
+                <TouchableOpacity
+                  key={banner.id || index}
+                  style={[
+                    styles.promoBanner,
+                    { backgroundColor: banner.backgroundColor || '#FFE066' }
+                  ]}
+                  onPress={() => handleBannerPress(banner)}
+                >
+                  <View style={styles.promoContent}>
+                    <Text style={styles.promoTag}>{banner.tag}</Text>
+                    <Text style={styles.promoTitle}>{banner.title}</Text>
+                    <TouchableOpacity style={styles.bookButton}>
+                      <Text style={styles.bookButtonText}>Book</Text>
+                    </TouchableOpacity>
+                  </View>
+                  {banner.image && (
+                    <Image 
+                      source={{ uri: banner.image }} 
+                      style={styles.promoImage} 
+                    />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          )}
+        </View>
+      )}
 
       {/* Recent Job Requests */}
       {recentJobs.length > 0 && (
@@ -136,45 +250,99 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
             <Text style={styles.viewAllText}>View all</Text>
           </TouchableOpacity>
         </View>
-        {recentJobs.map((job) => (
-          <TouchableOpacity
-            key={job.id}
-            style={styles.jobCard}
-            onPress={() => navigation.navigate('JobDetails', { 
-              jobId: job.id,
-              jobTitle: job.title 
-            })}
-          >
-            <View style={styles.jobContent}>
-              <Text style={styles.jobTitle} numberOfLines={2}>{decodeHtmlEntities(String(job.title || ''))}</Text>
-              <Text style={styles.jobDescription} numberOfLines={2}>{decodeHtmlEntities(String(job.description || ''))}</Text>
-              <View style={styles.jobMeta}>
-                <View style={styles.jobBudget}>
-                  <Ionicons name="cash-outline" size={16} color="#2E7D32" />
-                  <Text style={styles.budgetText}>{formatBudgetForDisplay((job as any).budget)}</Text>
+        {isTablet ? (
+          <View style={[styles.jobsGrid, {
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: 16,
+          }]}>
+            {recentJobs.map((job) => (
+              <TouchableOpacity
+                key={job.id}
+                style={[styles.jobCard, {
+                  width: `${100 / gridColumns}%`,
+                  minWidth: 280,
+                  maxWidth: isLargeTablet ? '32%' : '48%',
+                }]}
+                onPress={() => navigation.navigate('JobDetails', { 
+                  jobId: job.id,
+                  jobTitle: job.title 
+                })}
+              >
+                <View style={styles.jobContent}>
+                  <Text style={styles.jobTitle} numberOfLines={2}>{decodeHtmlEntities(String(job.title || ''))}</Text>
+                  <Text style={styles.jobDescription} numberOfLines={2}>{decodeHtmlEntities(String(job.description || ''))}</Text>
+                  <View style={styles.jobMeta}>
+                    <View style={styles.jobBudget}>
+                      <Ionicons name="cash-outline" size={16} color="#2E7D32" />
+                      <Text style={styles.budgetText}>{formatBudgetForDisplay((job as any).budget)}</Text>
+                    </View>
+                    <View style={styles.jobLocation}>
+                      <Ionicons name="location-outline" size={14} color="#666" />
+                      <Text style={styles.locationText}>
+                        {job.location === 'both' ? 'Both Islands' : 
+                         job.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.jobFooter}>
+                    <Text style={styles.jobDate}>
+                      {formatDateWithFallback((job as any).created_at)}
+                    </Text>
+                    <View style={styles.applicationsBadge}>
+                      <Text style={styles.applicationsText}>{(job as any).applications_count} applications</Text>
+                    </View>
+                  </View>
                 </View>
-                <View style={styles.jobLocation}>
-                  <Ionicons name="location-outline" size={14} color="#666" />
-                  <Text style={styles.locationText}>
-                    {job.location === 'both' ? 'Both Islands' : 
-                     job.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
-                  </Text>
+                {job.images && job.images.length > 0 && (
+                  <Image source={{ uri: job.images[0] }} style={styles.jobImage} />
+                )}
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : (
+          <>
+            {recentJobs.map((job) => (
+              <TouchableOpacity
+                key={job.id}
+                style={styles.jobCard}
+                onPress={() => navigation.navigate('JobDetails', { 
+                  jobId: job.id,
+                  jobTitle: job.title 
+                })}
+              >
+                <View style={styles.jobContent}>
+                  <Text style={styles.jobTitle} numberOfLines={2}>{decodeHtmlEntities(String(job.title || ''))}</Text>
+                  <Text style={styles.jobDescription} numberOfLines={2}>{decodeHtmlEntities(String(job.description || ''))}</Text>
+                  <View style={styles.jobMeta}>
+                    <View style={styles.jobBudget}>
+                      <Ionicons name="cash-outline" size={16} color="#2E7D32" />
+                      <Text style={styles.budgetText}>{formatBudgetForDisplay((job as any).budget)}</Text>
+                    </View>
+                    <View style={styles.jobLocation}>
+                      <Ionicons name="location-outline" size={14} color="#666" />
+                      <Text style={styles.locationText}>
+                        {job.location === 'both' ? 'Both Islands' : 
+                         job.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.jobFooter}>
+                    <Text style={styles.jobDate}>
+                      {formatDateWithFallback((job as any).created_at)}
+                    </Text>
+                    <View style={styles.applicationsBadge}>
+                      <Text style={styles.applicationsText}>{(job as any).applications_count} applications</Text>
+                    </View>
+                  </View>
                 </View>
-              </View>
-              <View style={styles.jobFooter}>
-                <Text style={styles.jobDate}>
-                  {new Date((job as any).created_at).toLocaleDateString()}
-                </Text>
-                <View style={styles.applicationsBadge}>
-                  <Text style={styles.applicationsText}>{(job as any).applications_count} applications</Text>
-                </View>
-              </View>
-            </View>
-            {job.images && job.images.length > 0 && (
-              <Image source={{ uri: job.images[0] }} style={styles.jobImage} />
-            )}
-          </TouchableOpacity>
-          ))}
+                {job.images && job.images.length > 0 && (
+                  <Image source={{ uri: job.images[0] }} style={styles.jobImage} />
+                )}
+              </TouchableOpacity>
+            ))}
+          </>
+        )}
         </View>
       )}
 
@@ -187,46 +355,99 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigation }) => {
             <Text style={styles.viewAllText}>View all</Text>
           </TouchableOpacity>
         </View>
-        {offeredServices.map((service) => (
-          <TouchableOpacity
-            key={service.id}
-            style={styles.serviceCard}
-            onPress={() => navigation.navigate('ServiceDetails', { 
-              serviceId: service.id,
-              serviceTitle: service.title 
-            })}
-          >
-            <View style={styles.serviceContent}>
-              <Text style={styles.serviceTitle} numberOfLines={2}>{decodeHtmlEntities(service.title)}</Text>
-              <Text style={styles.serviceDescription} numberOfLines={2}>{decodeHtmlEntities(service.description)}</Text>
-              <View style={styles.serviceMeta}>
-                <View style={styles.servicePrice}>
-                  <Ionicons name="cash-outline" size={16} color="#2E7D32" />
-                  <Text style={styles.priceText}>
-                    
-                    {typeof (service as any).price === 'number' || !isNaN(parseFloat((service as any).price))
-                      ? `$${(service as any).price}`
-                      : (service as any).price
-                    }
-                    {(service as any).price_type === 'hourly' ? '/hour' : ''}
-                  </Text>
+        {isTablet ? (
+          <View style={[styles.servicesGrid, {
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: 16,
+          }]}>
+            {offeredServices.map((service) => (
+              <TouchableOpacity
+                key={service.id}
+                style={[styles.serviceCard, {
+                  width: `${100 / gridColumns}%`,
+                  minWidth: 280,
+                  maxWidth: isLargeTablet ? '32%' : '48%',
+                }]}
+                onPress={() => navigation.navigate('ServiceDetails', { 
+                  serviceId: service.id,
+                  serviceTitle: service.title 
+                })}
+              >
+                <View style={styles.serviceContent}>
+                  <Text style={styles.serviceTitle} numberOfLines={2}>{decodeHtmlEntities(service.title)}</Text>
+                  <Text style={styles.serviceDescription} numberOfLines={2}>{decodeHtmlEntities(service.description)}</Text>
+                  <View style={styles.serviceMeta}>
+                    <View style={styles.servicePrice}>
+                      <Ionicons name="cash-outline" size={16} color="#2E7D32" />
+                      <Text style={styles.priceText}>
+                        {typeof (service as any).price === 'number' || !isNaN(parseFloat((service as any).price))
+                          ? `$${(service as any).price}`
+                          : (service as any).price
+                        }
+                        {(service as any).price_type === 'hourly' ? '/hour' : ''}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.serviceFooter}>
+                    <Text style={styles.providerName}>by {service.provider.name}</Text>
+                    <View style={styles.locationBadge}>
+                      <Text style={styles.locationBadgeText}>
+                        {service.location === 'both' ? 'Both Islands' : 
+                         service.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
+                      </Text>
+                    </View>
+                  </View>
                 </View>
-              </View>
-              <View style={styles.serviceFooter}>
-                <Text style={styles.providerName}>by {service.provider.name}</Text>
-                <View style={styles.locationBadge}>
-                  <Text style={styles.locationBadgeText}>
-                    {service.location === 'both' ? 'Both Islands' : 
-                     service.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
-                  </Text>
+                {service.images && service.images.length > 0 && (
+                  <Image source={{ uri: service.images[0] }} style={styles.serviceImage} />
+                )}
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : (
+          <>
+            {offeredServices.map((service) => (
+              <TouchableOpacity
+                key={service.id}
+                style={styles.serviceCard}
+                onPress={() => navigation.navigate('ServiceDetails', { 
+                  serviceId: service.id,
+                  serviceTitle: service.title 
+                })}
+              >
+                <View style={styles.serviceContent}>
+                  <Text style={styles.serviceTitle} numberOfLines={2}>{decodeHtmlEntities(service.title)}</Text>
+                  <Text style={styles.serviceDescription} numberOfLines={2}>{decodeHtmlEntities(service.description)}</Text>
+                  <View style={styles.serviceMeta}>
+                    <View style={styles.servicePrice}>
+                      <Ionicons name="cash-outline" size={16} color="#2E7D32" />
+                      <Text style={styles.priceText}>
+                        {typeof (service as any).price === 'number' || !isNaN(parseFloat((service as any).price))
+                          ? `$${(service as any).price}`
+                          : (service as any).price
+                        }
+                        {(service as any).price_type === 'hourly' ? '/hour' : ''}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.serviceFooter}>
+                    <Text style={styles.providerName}>by {service.provider.name}</Text>
+                    <View style={styles.locationBadge}>
+                      <Text style={styles.locationBadgeText}>
+                        {service.location === 'both' ? 'Both Islands' : 
+                         service.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
+                      </Text>
+                    </View>
+                  </View>
                 </View>
-              </View>
-            </View>
-            {service.images && service.images.length > 0 && (
-              <Image source={{ uri: service.images[0] }} style={styles.serviceImage} />
-            )}
-          </TouchableOpacity>
-          ))}
+                {service.images && service.images.length > 0 && (
+                  <Image source={{ uri: service.images[0] }} style={styles.serviceImage} />
+                )}
+              </TouchableOpacity>
+            ))}
+          </>
+        )}
         </View>
       )}
 
@@ -273,6 +494,18 @@ const styles = StyleSheet.create({
   section: {
     paddingHorizontal: 20,
     paddingBottom: 24,
+  },
+  categoriesGrid: {
+    // Grid layout for tablets
+  },
+  bannersGrid: {
+    // Grid layout for promo banners on tablets
+  },
+  jobsGrid: {
+    // Grid layout for jobs on tablets
+  },
+  servicesGrid: {
+    // Grid layout for services on tablets
   },
   sectionHeader: {
     flexDirection: 'row',

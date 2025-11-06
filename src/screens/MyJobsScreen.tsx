@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
+import { formatCreatedDate } from '../utils/dateUtils';
 
 // Utility function to decode HTML entities
 const decodeHtmlEntities = (text: string): string => {
@@ -186,7 +187,7 @@ export const MyJobsScreen: React.FC<MyJobsScreenProps> = ({ navigation }) => {
       
       <View style={styles.jobFooter}>
         <Text style={styles.jobDate}>
-          Posted {(item as any).created_at ? new Date((item as any).created_at).toLocaleDateString() : 'Unknown'}
+          {formatCreatedDate((item as any).created_at)}
         </Text>
         <View style={styles.applicationsBadge}>
           <Text style={styles.applicationsText}>

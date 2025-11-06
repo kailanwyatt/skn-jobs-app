@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
+import { formatDateWithFallback } from '../utils/dateUtils';
 
 interface MyApplicationsScreenProps {
   navigation: any;
@@ -281,7 +282,7 @@ export const MyApplicationsScreen: React.FC<MyApplicationsScreenProps> = ({ navi
           <View style={styles.clientDetails}>
             <Text style={styles.clientName}>{item.job?.client?.name ? item.job.client.name : 'Unknown'}</Text>
             <Text style={styles.applicationDate}>
-              Applied on {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : 'Unknown date'}
+              Applied on {formatDateWithFallback(item.createdAt, 'Unknown date')}
             </Text>
           </View>
         </View>

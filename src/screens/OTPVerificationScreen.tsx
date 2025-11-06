@@ -75,7 +75,7 @@ export const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
 
   const handleVerifyOTP = async () => {
     if (!otpCode.trim() || otpCode.length !== 6) {
-      setError('Please enter a valid 6-digit OTP code');
+      setError('Please enter a valid 6-digit access code');
       return;
     }
 
@@ -95,7 +95,7 @@ export const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
 
     try {
       if (isPasswordReset) {
-        // Handle password reset with OTP
+        // Handle password reset with access code
         const result = await resetPasswordWithOTP(phoneNumber, otpCode, newPassword!);
         
         if (result.success) {
@@ -115,7 +115,7 @@ export const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
       } else {
         // Handle registration verification
         if (!sessionId) {
-          setError('Session expired. Please request a new OTP.');
+          setError('Session expired. Please request a new access code.');
           return;
         }
         
@@ -176,7 +176,7 @@ export const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
 
   const handleResendOTP = async () => {
     if (countdown > 0) {
-      Alert.alert('Please wait', `You can resend OTP in ${countdown} seconds`);
+      Alert.alert('Please wait', `You can resend access code in ${countdown} seconds`);
       return;
     }
 
@@ -189,13 +189,13 @@ export const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
         setSessionId(result.sessionId);
         setOtpSent(true);
         startCountdown();
-        Alert.alert('Success', 'OTP sent successfully');
+        Alert.alert('Success', 'Access code sent successfully');
       } else {
         setError(result.message);
       }
     } catch (error) {
       console.error('Resend OTP error:', error);
-      setError('Failed to resend OTP. Please try again.');
+      setError('Failed to resend access code. Please try again.');
     } finally {
       setResendLoading(false);
     }
@@ -213,9 +213,9 @@ export const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
   };
 
   const getHeaderSubtitle = () => {
-    if (isPasswordReset) return 'Enter the OTP sent to your phone to reset your password';
+    if (isPasswordReset) return 'Enter the access code sent to your phone to reset your password';
     if (isRegistration) return 'We sent a verification code to your phone number';
-    if (isLogin) return 'Enter the OTP sent to your phone to login';
+    if (isLogin) return 'Enter the access code sent to your phone to login';
     return 'We sent a verification code to your phone number';
   };
 
@@ -260,11 +260,11 @@ export const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
 
             <Text style={styles.phoneNumber}>{phoneNumber}</Text>
 
-            {/* OTP Input */}
+            {/* Access Code Input */}
             <View style={styles.otpContainer}>
               <TextInput
                 style={styles.otpInput}
-                placeholder="000000"
+                placeholder="Enter access code"
                 value={otpCode}
                 onChangeText={setOtpCode}
                 keyboardType="numeric"
@@ -296,7 +296,7 @@ export const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
               )}
             </TouchableOpacity>
 
-            {/* Resend OTP */}
+            {/* Resend Access Code */}
             <View style={styles.resendContainer}>
               <Text style={styles.resendText}>Didn't receive the code? </Text>
               <TouchableOpacity
@@ -310,7 +310,7 @@ export const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
                     styles.resendButton,
                     (countdown > 0) && styles.resendButtonDisabled
                   ]}>
-                    {countdown > 0 ? `Resend in ${countdown}s` : 'Resend'}
+                    {countdown > 0 ? `Resend in ${countdown}s` : 'Resend Access Code'}
                   </Text>
                 )}
               </TouchableOpacity>

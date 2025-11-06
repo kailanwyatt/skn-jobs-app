@@ -4,13 +4,10 @@ import {
   Text,
   StyleSheet,
   Animated,
-  Dimensions,
   StatusBar,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-
-const { width, height } = Dimensions.get('window');
 
 interface SplashScreenProps {
   onAnimationComplete?: () => void;
@@ -92,7 +89,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onAnimationComplete 
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#FF6B35" />
+      <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
       <Animated.View 
         style={[
           styles.content,
@@ -105,18 +102,17 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onAnimationComplete 
           }
         ]}
       >
-        {/* Logo/Icon */}
-        <View style={styles.logoContainer}>
-          <View style={styles.iconBackground}>
-            <Ionicons name="briefcase" size={60} color="#fff" />
-          </View>
+        {/* Icon */}
+        <View style={styles.iconContainer}>
+          <Image 
+            source={require('../../assets/icon.png')} 
+            style={styles.icon}
+            resizeMode="contain"
+          />
         </View>
 
         {/* App Name */}
-        <Text style={styles.appName}>SKN Jobs</Text>
-        
-        {/* Tagline */}
-        <Text style={styles.tagline}>Connecting St. Kitts & Nevis</Text>
+        <Text style={styles.appName}>SKNJobs</Text>
         
         {/* Loading Indicator */}
         <View style={styles.loadingContainer}>
@@ -127,13 +123,6 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onAnimationComplete 
           </View>
         </View>
       </Animated.View>
-
-      {/* Background Pattern */}
-      <View style={styles.backgroundPattern}>
-        <View style={styles.patternCircle1} />
-        <View style={styles.patternCircle2} />
-        <View style={styles.patternCircle3} />
-      </View>
     </SafeAreaView>
   );
 };
@@ -141,45 +130,34 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onAnimationComplete 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FF6B35',
+    backgroundColor: '#ffffff',
     justifyContent: 'center',
     alignItems: 'center',
   },
   content: {
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 2,
   },
-  logoContainer: {
-    marginBottom: 30,
+  iconContainer: {
+    marginBottom: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  iconBackground: {
+  icon: {
     width: 120,
     height: 120,
-    borderRadius: 60,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 3,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
   },
   appName: {
-    fontSize: 36,
+    fontSize: 42,
     fontWeight: '700',
-    color: '#fff',
-    marginBottom: 8,
+    color: '#111827',
+    marginBottom: 40,
     textAlign: 'center',
-    letterSpacing: 1,
-  },
-  tagline: {
-    fontSize: 16,
-    color: 'rgba(255, 255, 255, 0.9)',
-    marginBottom: 60,
-    textAlign: 'center',
-    fontWeight: '400',
+    letterSpacing: 0.5,
   },
   loadingContainer: {
     alignItems: 'center',
+    marginTop: 20,
   },
   loadingDots: {
     flexDirection: 'row',
@@ -189,43 +167,8 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    backgroundColor: '#f97316',
     marginHorizontal: 4,
-  },
-  backgroundPattern: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    zIndex: 1,
-  },
-  patternCircle1: {
-    position: 'absolute',
-    top: height * 0.1,
-    right: width * 0.1,
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  patternCircle2: {
-    position: 'absolute',
-    bottom: height * 0.2,
-    left: width * 0.15,
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  patternCircle3: {
-    position: 'absolute',
-    top: height * 0.3,
-    left: width * 0.1,
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
   },
 });
 

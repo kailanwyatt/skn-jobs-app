@@ -1,17 +1,37 @@
 import { User, Service, Job, Category } from '../types';
 import { getCurrentApiConfig, API_ENDPOINTS } from '../config/api';
+import { networkService } from './networkService';
+import { parseApiError } from '../utils/errorUtils';
+import { StorageService } from './storage';
+
+interface RefreshTokenResponse {
+  success: boolean;
+  token?: string;
+  user?: User;
+}
 
 class ApiService {
   private token: string | null = null;
+  private refreshTokenPromise: Promise<string | null> | null = null;
+  private onTokenRefresh: ((token: string) => void) | null = null;
 
   constructor() {
-    console.log('ApiService constructor called');
+    if (__DEV__) {
+        console.log('ApiService constructor called');
+      }
+  }
+
+  // Register callback for token refresh
+  setOnTokenRefresh(callback: (token: string) => void) {
+    this.onTokenRefresh = callback;
   }
 
   // Get the current base URL dynamically
   private getBaseUrl(): string {
     const config = getCurrentApiConfig();
-    console.log('Getting base URL dynamically:', config.BASE_URL);
+    if (__DEV__) {
+        console.log('Getting base URL dynamically:', config.BASE_URL);
+      }
     return config.BASE_URL;
   }
 
@@ -33,65 +53,210 @@ class ApiService {
     return headers;
   }
 
-  // Generic API request method
+  /**
+   * Refresh authentication token
+   */
+  private async refreshToken(): Promise<string | null> {
+    // If refresh is already in progress, return the same promise
+    if (this.refreshTokenPromise) {
+      return this.refreshTokenPromise;
+    }
+
+    this.refreshTokenPromise = (async () => {
+      try {
+        if (__DEV__) {
+            console.log('Attempting to refresh token...');
+      }
+
+        // Check network connectivity
+        const networkState = await networkService.getNetworkState();
+        if (!networkState.isConnected) {
+          throw new Error('No internet connection');
+        }
+
+        const baseUrl = this.getBaseUrl();
+        const url = `${baseUrl}${API_ENDPOINTS.AUTH.REFRESH}`;
+
+        // Get refresh token from storage (if implemented)
+        const refreshToken = await StorageService.getRefreshToken();
+
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ refresh_token: refreshToken || this.token }),
+        });
+
+        if (!response.ok) {
+          throw new Error(`Token refresh failed: ${response.status}`);
+        }
+
+        const data = await response.json() as RefreshTokenResponse;
+
+        if (data.success && data.token) {
+          this.token = data.token;
+          await StorageService.setUserToken(data.token);
+
+          // Notify callback if registered
+          if (this.onTokenRefresh) {
+            this.onTokenRefresh(data.token);
+          }
+
+          if (__DEV__) {
+              console.log('Token refreshed successfully');
+      }
+
+          return data.token;
+        }
+
+        throw new Error('Token refresh failed: Invalid response');
+      } catch (error) {
+        if (__DEV__) {
+            console.error('Token refresh failed:', error);
+      }
+        // Clear token on refresh failure
+        this.token = null;
+        await StorageService.removeUserToken();
+        return null;
+      } finally {
+        this.refreshTokenPromise = null;
+      }
+    })();
+
+    return this.refreshTokenPromise;
+  }
+
+  /**
+   * Generic API request method with timeout, retry, and token refresh
+   */
   public async request<T>(
     endpoint: string,
-    options: RequestInit = {}
+    options: RequestInit = {},
+    retryCount: number = 0
   ): Promise<T> {
+    // Check network connectivity first
+    const networkState = await networkService.getNetworkState();
+    if (!networkState.isConnected) {
+      throw new Error('No internet connection. Please check your network settings and try again.');
+    }
+
     const baseUrl = this.getBaseUrl();
     const url = `${baseUrl}${endpoint}`;
+    const config = getCurrentApiConfig();
     
-    console.log('API Request URL construction:', {
-      baseUrl: baseUrl,
-      endpoint: endpoint,
-      finalUrl: url
-    });
+    if (__DEV__) {
+      console.log('API Request:', {
+        endpoint,
+        method: options.method || 'GET',
+        hasToken: !!this.token,
+      });
+    }
     
-    const config: RequestInit = {
+    // Create AbortController for timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => {
+      controller.abort();
+    }, config.TIMEOUT);
+
+    const requestConfig: RequestInit = {
       ...options,
+      signal: controller.signal,
       headers: {
         ...this.getHeaders(),
         ...options.headers,
       },
     };
 
-    console.log('API Request:', {
-      url,
-      endpoint,
-      method: options.method || 'GET',
-      hasToken: !!this.token,
-    });
-
     try {
-      const response = await fetch(url, config);
+      const response = await fetch(url, requestConfig);
+      clearTimeout(timeoutId);
+
+      // Handle 401 Unauthorized - try token refresh
+      if (response.status === 401 && retryCount === 0 && this.token) {
+        const newToken = await this.refreshToken();
+        
+        if (newToken) {
+          // Retry the request with new token
+          if (__DEV__) {
+              console.log('Retrying request with refreshed token');
+      }
+          return this.request<T>(endpoint, options, retryCount + 1);
+        } else {
+          // Refresh failed, throw authentication error
+          const error = new Error('Your session has expired. Please log in again.');
+          (error as any).code = 'AUTH_REQUIRED';
+          throw error;
+        }
+      }
       
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error('API Error Response:', {
-          url,
-          endpoint,
-          method: options.method || 'GET',
-          status: response.status,
-          statusText: response.statusText,
-          body: errorText,
-        });
-        throw new Error(`API Error: ${response.status} - ${response.statusText} for ${endpoint}`);
+        let errorMessage: string;
+        let errorData: any;
+
+        try {
+          const errorText = await response.text();
+          errorData = errorText ? JSON.parse(errorText) : null;
+          errorMessage = errorData?.message || parseApiError({
+            message: `API Error: ${response.status} - ${response.statusText}`,
+            response: errorData,
+          });
+        } catch (parseError) {
+          errorMessage = parseApiError({
+            message: `API Error: ${response.status} - ${response.statusText} for ${endpoint}`,
+          });
+        }
+
+        const error = new Error(errorMessage);
+        (error as any).status = response.status;
+        (error as any).response = errorData;
+
+        if (__DEV__) {
+          console.error('API Error Response:', {
+            endpoint,
+            status: response.status,
+            error: errorMessage,
+          });
+        }
+
+        throw error;
       }
 
       const data = await response.json();
-      console.log('API Response:', {
-        endpoint,
-        status: response.status,
-        data,
-      });
+      
+      if (__DEV__) {
+        console.log('API Response:', {
+          endpoint,
+          status: response.status,
+          success: data.success,
+        });
+      }
+
       return data;
-    } catch (error) {
-      console.error('API Request failed:', {
-        url,
-        endpoint,
-        method: options.method || 'GET',
-        error: error instanceof Error ? error.message : String(error),
-      });
+    } catch (error: any) {
+      clearTimeout(timeoutId);
+
+      // Handle timeout/abort
+      if (error.name === 'AbortError') {
+        const timeoutError = new Error('The request took too long. Please check your connection and try again.');
+        (timeoutError as any).code = 'TIMEOUT';
+        throw timeoutError;
+      }
+
+      // Handle network errors
+      if (error instanceof TypeError && error.message.includes('fetch')) {
+        throw new Error('Unable to connect to the server. Please check your internet connection and try again.');
+      }
+
+      // Re-throw with better error message if needed
+      if (error.message && !error.message.includes('Please')) {
+        const betterError = new Error(parseApiError(error));
+        (betterError as any).status = error.status;
+        (betterError as any).response = error.response;
+        (betterError as any).code = error.code;
+        throw betterError;
+      }
+
       throw error;
     }
   }
@@ -99,9 +264,15 @@ class ApiService {
   // Health check method
   async healthCheck(): Promise<{ success: boolean; message: string; endpoints?: any }> {
     try {
-      console.log('Performing API health check...');
-      console.log('Base URL:', this.getBaseUrl());
-      console.log('Available endpoints:', API_ENDPOINTS);
+      if (__DEV__) {
+        console.log('Performing API health check...');
+      }
+      if (__DEV__) {
+        console.log('Base URL:', this.getBaseUrl());
+      }
+      if (__DEV__) {
+        console.log('Available endpoints:', API_ENDPOINTS);
+      }
       
       // Test a simple endpoint
       const response = await this.request<any>(API_ENDPOINTS.STATS.GET, {
@@ -114,7 +285,9 @@ class ApiService {
         endpoints: API_ENDPOINTS,
       };
     } catch (error) {
-      console.error('API Health Check failed:', error);
+      if (__DEV__) {
+        console.error('API Health Check failed:', error);
+      }
       return {
         success: false,
         message: `API Health Check failed: ${error}`,
@@ -126,7 +299,9 @@ class ApiService {
   // Test individual endpoint
   async testEndpoint(endpoint: string, method: string = 'GET'): Promise<{ success: boolean; message: string; status?: number }> {
     try {
-      console.log(`Testing endpoint: ${endpoint} with method: ${method}`);
+      if (__DEV__) {
+          console.log(`Testing endpoint: ${endpoint} with method: ${method}`);
+      }
       const response = await this.request<any>(endpoint, {
         method: method as any,
       });
@@ -137,7 +312,9 @@ class ApiService {
         status: 200,
       };
     } catch (error) {
-      console.error(`Endpoint ${endpoint} test failed:`, error);
+      if (__DEV__) {
+        console.error(`Endpoint ${endpoint} test failed:`, error);
+      }
       return {
         success: false,
         message: `Endpoint ${endpoint} failed: ${error}`,
@@ -165,8 +342,10 @@ class ApiService {
         throw new Error(response.message || 'Login failed');
       }
     } catch (error) {
-      console.error('Login API Request failed:', error);
-      throw new Error(`Login API Error: ${error}`);
+      if (__DEV__) {
+          console.error('Login API Request failed:', error);
+      }
+      throw error;
     }
   }
 
@@ -188,8 +367,7 @@ class ApiService {
         throw new Error(response.message || 'Registration failed');
       }
     } catch (error) {
-      console.error('API Request failed:', error);
-      throw new Error(`API Error: ${error}`);
+      throw error;
     }
   }
 
@@ -205,7 +383,9 @@ class ApiService {
         message: response.message || 'Password reset request submitted',
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      }
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -228,7 +408,9 @@ class ApiService {
         message: response.message || 'Password reset completed',
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      }
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -251,7 +433,9 @@ class ApiService {
         message: response.message || 'Login successful',
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -274,17 +458,21 @@ class ApiService {
       } catch (endpointError) {
         // If logout endpoint doesn't exist or fails, that's okay
         // Logout is mainly a client-side operation
-        console.log('Logout endpoint not available or failed, proceeding with local logout');
+        if (__DEV__) {
+          console.log('Logout endpoint not available or failed, proceeding with local logout');
+        }
         return {
           success: true,
           message: 'Logged out successfully',
         };
       }
     } catch (error) {
-      console.error('Logout failed:', error);
+      if (__DEV__) {
+        console.error('Logout failed:', error);
+      }
       // Even if logout fails, we should still clear the token
       this.token = null;
-      throw new Error(`Logout Error: ${error}`);
+      throw error;
     }
   }
 
@@ -297,23 +485,31 @@ class ApiService {
       }
 
       const endpoint = params.toString() ? `${API_ENDPOINTS.SERVICES.LIST}?${params.toString()}` : API_ENDPOINTS.SERVICES.LIST;
-      console.log('ApiService: getServices endpoint:', endpoint);
+      if (__DEV__) {
+          console.log('ApiService: getServices endpoint:', endpoint);
+      }
       
       const response = await this.request<any>(endpoint, {
         method: 'GET',
       });
 
-      console.log('ApiService: getServices response:', response);
+      if (__DEV__) {
+          console.log('ApiService: getServices response:', response);
+      }
 
       if (response.success) {
         return response.data || [];
       } else {
-        console.error('Failed to get services:', response.message);
+        if (__DEV__) {
+          console.error('Failed to get services:', response.message);
+        }
         return [];
       }
     } catch (error) {
-      console.error('API Request failed:', error);
-      console.trace();
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+        console.trace();
+      }
       return [];
     }
   }
@@ -326,23 +522,31 @@ class ApiService {
       }
 
       const endpoint = params.toString() ? `${API_ENDPOINTS.JOBS.LIST}?${params.toString()}` : API_ENDPOINTS.JOBS.LIST;
-      console.log('ApiService: getJobs endpoint:', endpoint);
+      if (__DEV__) {
+        console.log('ApiService: getJobs endpoint:', endpoint);
+      }
       
       const response = await this.request<any>(endpoint, {
         method: 'GET',
       });
 
-      console.log('ApiService: getJobs response:', response);
+      if (__DEV__) {
+        console.log('ApiService: getJobs response:', response);
+      }
 
       if (response.success) {
         return response.data || [];
       } else {
-        console.error('Failed to get jobs:', response.message);
+        if (__DEV__) {
+          console.error('Failed to get jobs:', response.message);
+        }
         return [];
       }
     } catch (error) {
-      console.error('API Request failed:', error);
-      console.trace();
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+        console.trace();
+      }
       return [];
     }
   }
@@ -356,13 +560,62 @@ class ApiService {
       if (response.success) {
         return response.data || [];
       } else {
-        console.error('Failed to get users:', response.message);
+        if (__DEV__) {
+          console.error('Failed to get users:', response.message);
+        }
         return [];
       }
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      }
       console.trace();
       return [];
+    }
+  }
+
+  async search(query: string, filters?: { type?: string; location?: string; category?: string }): Promise<any> {
+    try {
+      const params = new URLSearchParams();
+      params.append('q', query);
+      
+      if (filters?.type) {
+        params.append('type', filters.type);
+      }
+      if (filters?.location) {
+        params.append('location', filters.location);
+      }
+      if (filters?.category) {
+        params.append('category', filters.category);
+      }
+
+      const endpoint = `${API_ENDPOINTS.SEARCH}?${params.toString()}`;
+      
+      if (__DEV__) {
+        console.log('ApiService: search endpoint:', endpoint);
+      }
+
+      const response = await this.request<any>(endpoint, {
+        method: 'GET',
+      });
+
+      if (__DEV__) {
+        console.log('ApiService: search response:', response);
+      }
+
+      if (response.success) {
+        return response.data || { services: [], jobs: [], users: [] };
+      } else {
+        if (__DEV__) {
+          console.error('Search failed:', response.message);
+        }
+        return { services: [], jobs: [], users: [] };
+      }
+    } catch (error) {
+      if (__DEV__) {
+        console.error('Search failed:', error);
+      }
+      return { services: [], jobs: [], users: [] };
     }
   }
 
@@ -375,14 +628,67 @@ class ApiService {
       if (response.success) {
         return response.data || [];
       } else {
-        console.error('Failed to get categories:', response.message);
+        if (__DEV__) {
+          console.error('Failed to get categories:', response.message);
+        }
         return [];
       }
     } catch (error) {
-      console.error('Get Categories API Request failed:', error);
+      if (__DEV__) {
+        console.error('Get Categories API Request failed:', error);
+      }
       console.trace();
       return [];
     }
+  }
+
+  async getPromoBanners(): Promise<any[]> {
+    try {
+      const response = await this.request<any>(API_ENDPOINTS.PROMO_BANNERS.LIST, {
+        method: 'GET',
+      });
+
+      if (response.success) {
+        return response.data || [];
+      } else {
+        if (__DEV__) {
+          console.error('Failed to get promo banners:', response.message);
+        }
+        // Return default banners if API fails
+        return this.getDefaultPromoBanners();
+      }
+    } catch (error) {
+      if (__DEV__) {
+        console.error('Get Promo Banners API Request failed:', error);
+      }
+      // Return default banners if API fails
+      return this.getDefaultPromoBanners();
+    }
+  }
+
+  private getDefaultPromoBanners(): any[] {
+    return [
+      {
+        id: 'promo-today',
+        tag: '#PromoToday',
+        title: 'Work with our best service provider',
+        image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120',
+        backgroundColor: '#FFE066',
+        actionUrl: null,
+        enabled: true,
+        order: 1,
+      },
+      {
+        id: 'professional-services',
+        tag: '#Pro',
+        title: 'Professional services',
+        image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=120',
+        backgroundColor: '#FF6B35',
+        actionUrl: null,
+        enabled: true,
+        order: 2,
+      },
+    ];
   }
 
   // Job and Service management
@@ -432,7 +738,9 @@ class ApiService {
         throw new Error(response.message || 'Failed to create job');
       }
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -479,7 +787,9 @@ class ApiService {
         throw new Error(response.message || 'Failed to create service');
       }
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -520,7 +830,9 @@ class ApiService {
         throw new Error(response.message || 'Failed to update job');
       }
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -536,7 +848,9 @@ class ApiService {
         message: response.message || 'Job deleted successfully',
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -575,7 +889,9 @@ class ApiService {
         throw new Error(response.message || 'Failed to update service');
       }
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -591,7 +907,9 @@ class ApiService {
         message: response.message || 'Service deleted successfully',
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -629,7 +947,9 @@ class ApiService {
         throw new Error(response.message || 'Failed to update profile');
       }
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -646,7 +966,9 @@ class ApiService {
         message: response.message || 'Status updated successfully',
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -667,7 +989,9 @@ class ApiService {
         message: response.message || 'Application submitted successfully',
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -680,7 +1004,9 @@ class ApiService {
 
       return response.data || [];
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -693,7 +1019,9 @@ class ApiService {
 
       return response.data || [];
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -709,7 +1037,9 @@ class ApiService {
         application: response.application || null,
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -726,7 +1056,9 @@ class ApiService {
         message: response.message || 'User banned successfully',
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -742,7 +1074,9 @@ class ApiService {
         message: response.message || 'User unbanned successfully',
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -758,7 +1092,9 @@ class ApiService {
         message: response.message || 'User banned from job successfully',
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -774,7 +1110,9 @@ class ApiService {
         message: response.message || 'User unbanned from job successfully',
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -788,7 +1126,9 @@ class ApiService {
 
       return response.data || [];
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -801,7 +1141,9 @@ class ApiService {
 
       return response.data || [];
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -828,7 +1170,9 @@ class ApiService {
         data: response.data,
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -841,7 +1185,9 @@ class ApiService {
       });
       return response.data || {};
     } catch (error) {
-      console.error('Get Notification Settings API Request failed:', error);
+      if (__DEV__) {
+        console.error('Get Notification Settings API Request failed:', error);
+      };
       throw new Error(`Get Notification Settings API Error: ${error}`);
     }
   }
@@ -857,7 +1203,9 @@ class ApiService {
         message: response.message || 'Settings updated successfully',
       };
     } catch (error) {
-      console.error('Update Notification Settings API Request failed:', error);
+      if (__DEV__) {
+        console.error('Update Notification Settings API Request failed:', error);
+      };
       throw new Error(`Update Notification Settings API Error: ${error}`);
     }
   }
@@ -870,7 +1218,9 @@ class ApiService {
       });
       return response.data || {};
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -886,7 +1236,9 @@ class ApiService {
         message: response.message || 'Settings updated successfully',
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -907,7 +1259,9 @@ class ApiService {
         message: response.message || 'Password changed successfully',
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -924,7 +1278,9 @@ class ApiService {
         data: response.data,
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -942,7 +1298,9 @@ class ApiService {
         message: response.message || 'Account deleted successfully',
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -959,7 +1317,9 @@ class ApiService {
         message: response.message || 'Application status updated successfully',
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -974,7 +1334,9 @@ class ApiService {
         message: response.message || 'Application withdrawn successfully',
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -992,7 +1354,9 @@ class ApiService {
           uploadedUrls.push(uploadedUrl);
         }
       } catch (error) {
-        console.error('Failed to upload image:', imageUri, error);
+        if (__DEV__) {
+          console.error('Failed to upload image:', imageUri, error);
+        };
         // Continue with other images even if one fails
       }
     }
@@ -1013,7 +1377,9 @@ class ApiService {
         name: `test_image_${Date.now()}.jpg`,
       } as any;
       
-      console.log('Testing upload with file:', file);
+      if (__DEV__) {
+        console.log('Testing upload with file:', file);
+      };
       formData.append('file', file);
       
       const response = await fetch(`${this.getBaseUrl()}/upload-test`, {
@@ -1025,10 +1391,14 @@ class ApiService {
       });
 
       const data = await response.json();
-      console.log('Test upload response:', data);
+      if (__DEV__) {
+        console.log('Test upload response:', data);
+      };
       return data;
     } catch (error) {
-      console.error('Test upload failed:', error);
+      if (__DEV__) {
+        console.error('Test upload failed:', error);
+      };
       throw error;
     }
   }
@@ -1058,13 +1428,17 @@ class ApiService {
         name: `image_${Date.now()}.${fileExtension}`,
       } as any;
       
-      console.log('Uploading file:', file);
+      if (__DEV__) {
+        console.log('Uploading file:', file);
+      };
       
       // Try different approaches for FormData
       try {
         formData.append('file', file);
       } catch (error) {
-        console.log('FormData append failed, trying alternative approach:', error);
+        if (__DEV__) {
+          console.log('FormData append failed, trying alternative approach:', error);
+        };
         // Alternative approach for React Native
         formData.append('file', {
           uri: imageUri,
@@ -1084,12 +1458,16 @@ class ApiService {
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('Upload response error:', response.status, errorText);
+        if (__DEV__) {
+          console.error('Upload response error:', response.status, errorText);
+        };
         throw new Error(`Upload failed: ${response.status} - ${errorText}`);
       }
 
       const data = await response.json();
-      console.log('Upload response data:', data);
+      if (__DEV__) {
+        console.log('Upload response data:', data);
+      };
       
       if (data.success && data.data && data.data.url) {
         return data.data.url;
@@ -1097,7 +1475,9 @@ class ApiService {
         throw new Error(data.message || 'Upload failed');
       }
     } catch (error) {
-      console.error('Image upload failed:', error);
+      if (__DEV__) {
+        console.error('Image upload failed:', error);
+      };
       return null;
     }
   }
@@ -1126,7 +1506,9 @@ class ApiService {
         data: data.data,
       };
     } catch (error) {
-      console.error('File upload failed:', error);
+      if (__DEV__) {
+        console.error('File upload failed:', error);
+      };
       throw new Error(`Upload Error: ${error}`);
     }
   }
@@ -1142,7 +1524,9 @@ class ApiService {
         message: response.message || 'Job status updated successfully',
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -1158,7 +1542,9 @@ class ApiService {
         message: response.message || 'Service status updated successfully',
       };
     } catch (error) {
-      console.error('API Request failed:', error);
+      if (__DEV__) {
+        console.error('API Request failed:', error);
+      };
       throw new Error(`API Error: ${error}`);
     }
   }
@@ -1168,7 +1554,9 @@ class ApiService {
    */
   async testUpload(imageUri: string): Promise<any> {
     try {
-      console.log('Testing upload with URI:', imageUri);
+      if (__DEV__) {
+        console.log('Testing upload with URI:', imageUri);
+      }
       
       const fileExtension = this.getFileExtension(imageUri);
       const mimeType = this.getMimeType(fileExtension);
@@ -1197,8 +1585,12 @@ class ApiService {
       });
 
       const responseText = await response.text();
-      console.log('Test upload response status:', response.status);
-      console.log('Test upload response text:', responseText);
+      if (__DEV__) {
+        console.log('Test upload response status:', response.status);
+      }
+      if (__DEV__) {
+        console.log('Test upload response text:', responseText);
+      }
       
       return {
         status: response.status,
@@ -1206,7 +1598,9 @@ class ApiService {
         fileInfo: file
       };
     } catch (error) {
-      console.error('Test upload error:', error);
+      if (__DEV__) {
+        console.error('Test upload error:', error);
+      }
       return { error: error.message };
     }
   }

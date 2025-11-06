@@ -9,6 +9,7 @@ import {
   FlatList,
 } from 'react-native';
 import { useApp } from '../contexts/AppContext';
+import { formatDateWithFallback } from '../utils/dateUtils';
 
 interface VendorProfileScreenProps {
   navigation: any;
@@ -123,7 +124,7 @@ export const VendorProfileScreen: React.FC<VendorProfileScreenProps> = ({
           <View style={styles.infoItem}>
             <Text style={styles.infoLabel}>Member Since</Text>
             <Text style={styles.infoValue}>
-              {new Date(vendor.joinedDate).toLocaleDateString()}
+              {formatDateWithFallback(vendor.joinedDate || vendor.registered_date)}
             </Text>
           </View>
           <View style={styles.infoItem}>

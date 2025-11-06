@@ -11,6 +11,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { IslandToggle } from '../components/IslandToggle';
@@ -19,6 +20,8 @@ import { Header } from '../components/Header';
 import { Categories } from '../components/Categories';
 import { NewDataNotification } from '../components/NewDataNotification';
 import { usePeriodicDataCheck } from '../hooks/usePeriodicDataCheck';
+import { formatDateWithFallback } from '../utils/dateUtils';
+import { useIsTablet, getGridColumns } from '../utils/responsiveUtils';
 
 // Utility function to decode HTML entities
 const decodeHtmlEntities = (text: string): string => {
@@ -40,10 +43,23 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [refreshing, setRefreshing] = useState(false);
-  const itemsPerPage = 10;
+  const [isScreenFocused, setIsScreenFocused] = useState(false);
+  const { isTablet, isLargeTablet, width: screenWidth } = useIsTablet();
+  const gridColumns = getGridColumns(screenWidth);
+  const itemsPerPage = isTablet ? (isLargeTablet ? 12 : 9) : 10;
 
-  // Periodic data checking
-  const { hasNewData, checkForNewData, clearNewDataNotification } = usePeriodicDataCheck(30000); // 30 seconds
+  // Track screen focus state
+  useFocusEffect(
+    useCallback(() => {
+      setIsScreenFocused(true);
+      return () => {
+        setIsScreenFocused(false);
+      };
+    }, [])
+  );
+
+  // Periodic data checking - only when screen is focused, every 60 seconds
+  const { hasNewData, checkForNewData, clearNewDataNotification } = usePeriodicDataCheck(60000, isScreenFocused);
 
   const filteredServices = services.filter(service => {
     const matchesIsland = selectedIsland === 'both' || 
@@ -160,69 +176,147 @@ export const ServicesScreen: React.FC<ServicesScreenProps> = ({ navigation }) =>
             <Text style={styles.viewAllText}>View all</Text>
           </TouchableOpacity>
         </View>
-        {paginatedItems.map((item) => (
-          <TouchableOpacity
-            key={item.id}
-            style={styles.itemCard}
-            onPress={() => {
-              navigation.navigate('ServiceDetails', { 
-                serviceId: item.id,
-                serviceTitle: item.title 
-              });
-            }}
-          >
-            <View style={styles.itemContent}>
-              <View style={styles.itemHeader}>
-                <Text style={styles.itemTitle} numberOfLines={2}>{decodeHtmlEntities(String(item.title || ''))}</Text>
-                <View style={styles.itemTypeBadge}>
-                  <Text style={styles.itemTypeText}>
-                    Service
-                  </Text>
-                </View>
-              </View>
-              
-              {/* Category */}
-              {item.categories && item.categories.length > 0 && item.categories[0] && item.categories[0].name && (
-                <View style={styles.categoryContainer}>
-                  <Ionicons name="pricetag-outline" size={12} color="#666" />
-                  <Text style={styles.categoryText}>
-                    {decodeHtmlEntities(String(item.categories[0].name.replace(/&amp;/g, '&')))}
-                    {(item as any).subcategory && (
-                      <Text style={styles.subcategoryText}>
-                        {' • '}{decodeHtmlEntities(String((item as any).subcategory))}
+        {isTablet ? (
+          <View style={[styles.itemsGrid, {
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: 16,
+          }]}>
+            {paginatedItems.map((item) => (
+              <TouchableOpacity
+                key={item.id}
+                style={[styles.itemCard, {
+                  width: `${100 / gridColumns}%`,
+                  minWidth: 280,
+                  maxWidth: isLargeTablet ? '32%' : '48%',
+                }]}
+                onPress={() => {
+                  navigation.navigate('ServiceDetails', { 
+                    serviceId: item.id,
+                    serviceTitle: item.title 
+                  });
+                }}
+              >
+                <View style={styles.itemContent}>
+                  <View style={styles.itemHeader}>
+                    <Text style={styles.itemTitle} numberOfLines={2}>{decodeHtmlEntities(String(item.title || ''))}</Text>
+                    <View style={styles.itemTypeBadge}>
+                      <Text style={styles.itemTypeText}>
+                        Service
                       </Text>
-                    )}
-                  </Text>
+                    </View>
+                  </View>
+                  
+                  {/* Category */}
+                  {item.categories && item.categories.length > 0 && item.categories[0] && item.categories[0].name && (
+                    <View style={styles.categoryContainer}>
+                      <Ionicons name="pricetag-outline" size={12} color="#666" />
+                      <Text style={styles.categoryText}>
+                        {decodeHtmlEntities(String(item.categories[0].name.replace(/&amp;/g, '&')))}
+                        {(item as any).subcategory && (
+                          <Text style={styles.subcategoryText}>
+                            {' • '}{decodeHtmlEntities(String((item as any).subcategory))}
+                          </Text>
+                        )}
+                      </Text>
+                    </View>
+                  )}
+                  
+                  <Text style={styles.itemDescription} numberOfLines={2}>{decodeHtmlEntities(String(item.description || ''))}</Text>
+                  <View style={styles.itemMeta}>
+                    <View style={styles.itemMetaItem}>
+                      <Text style={styles.itemPrice}>
+                        From ${String((item as any).price || 0)}
+                      </Text>
+                    </View>
+                    <View style={styles.itemMetaItem}>
+                      <Text style={styles.itemLocation}>
+                        {item.location === 'both' ? 'Both Islands' : 
+                         item.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.itemFooter}>
+                    <View style={styles.itemFooterItem}>
+                      <Text style={styles.itemDate}>
+                        {formatDateWithFallback((item as any).created_at)}
+                      </Text>
+                    </View>
+                  </View>
                 </View>
-              )}
-              
-              <Text style={styles.itemDescription} numberOfLines={2}>{decodeHtmlEntities(String(item.description || ''))}</Text>
-              <View style={styles.itemMeta}>
-                <View style={styles.itemMetaItem}>
-                  <Text style={styles.itemPrice}>
-                    From ${String((item as any).price || 0)}
-                  </Text>
+                {item.images && item.images.length > 0 && (
+                  <Image source={{ uri: item.images[0] }} style={styles.itemImage} />
+                )}
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : (
+          <>
+            {paginatedItems.map((item) => (
+              <TouchableOpacity
+                key={item.id}
+                style={styles.itemCard}
+                onPress={() => {
+                  navigation.navigate('ServiceDetails', { 
+                    serviceId: item.id,
+                    serviceTitle: item.title 
+                  });
+                }}
+              >
+                <View style={styles.itemContent}>
+                  <View style={styles.itemHeader}>
+                    <Text style={styles.itemTitle} numberOfLines={2}>{decodeHtmlEntities(String(item.title || ''))}</Text>
+                    <View style={styles.itemTypeBadge}>
+                      <Text style={styles.itemTypeText}>
+                        Service
+                      </Text>
+                    </View>
+                  </View>
+                  
+                  {/* Category */}
+                  {item.categories && item.categories.length > 0 && item.categories[0] && item.categories[0].name && (
+                    <View style={styles.categoryContainer}>
+                      <Ionicons name="pricetag-outline" size={12} color="#666" />
+                      <Text style={styles.categoryText}>
+                        {decodeHtmlEntities(String(item.categories[0].name.replace(/&amp;/g, '&')))}
+                        {(item as any).subcategory && (
+                          <Text style={styles.subcategoryText}>
+                            {' • '}{decodeHtmlEntities(String((item as any).subcategory))}
+                          </Text>
+                        )}
+                      </Text>
+                    </View>
+                  )}
+                  
+                  <Text style={styles.itemDescription} numberOfLines={2}>{decodeHtmlEntities(String(item.description || ''))}</Text>
+                  <View style={styles.itemMeta}>
+                    <View style={styles.itemMetaItem}>
+                      <Text style={styles.itemPrice}>
+                        From ${String((item as any).price || 0)}
+                      </Text>
+                    </View>
+                    <View style={styles.itemMetaItem}>
+                      <Text style={styles.itemLocation}>
+                        {item.location === 'both' ? 'Both Islands' : 
+                         item.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.itemFooter}>
+                    <View style={styles.itemFooterItem}>
+                      <Text style={styles.itemDate}>
+                        {formatDateWithFallback((item as any).created_at)}
+                      </Text>
+                    </View>
+                  </View>
                 </View>
-                <View style={styles.itemMetaItem}>
-                  <Text style={styles.itemLocation}>
-                    {item.location === 'both' ? 'Both Islands' : 
-                     item.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
-                  </Text>
-                </View>
-              </View>
-              <View style={styles.itemFooter}>
-                <View style={styles.itemFooterItem}>
-                  <Text style={styles.itemDate}>
-                    {new Date((item as any).created_at || Date.now()).toLocaleDateString()}
-                  </Text>
-                </View>
-              </View>
-            </View>
-            {item.images && item.images.length > 0 && (
-              <Image source={{ uri: item.images[0] }} style={styles.itemImage} />
-            )}
-          </TouchableOpacity>
-        ))}
+                {item.images && item.images.length > 0 && (
+                  <Image source={{ uri: item.images[0] }} style={styles.itemImage} />
+                )}
+              </TouchableOpacity>
+            ))}
+          </>
+        )}
       </View>
 
       {/* Bottom Spacing */}
@@ -429,6 +523,9 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 12,
+  },
+  itemsGrid: {
+    // Grid layout for tablets
   },
   itemCard: {
     backgroundColor: '#fff',

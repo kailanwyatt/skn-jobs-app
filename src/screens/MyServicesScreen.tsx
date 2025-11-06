@@ -11,6 +11,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
+import { Colors, Spacing, Typography, BorderRadius, Shadows } from '../utils/designSystem';
+import { formatCreatedDate } from '../utils/dateUtils';
 
 // Utility function to decode HTML entities
 const decodeHtmlEntities = (text: string): string => {
@@ -186,7 +188,7 @@ export const MyServicesScreen: React.FC<MyServicesScreenProps> = ({ navigation }
       
       <View style={styles.serviceFooter}>
         <Text style={styles.serviceDate}>
-          Created {(item as any).created_at ? new Date((item as any).created_at).toLocaleDateString() : 'Unknown'}
+          {formatCreatedDate((item as any).created_at)}
         </Text>
         <View style={styles.availabilityBadge}>
           <Text style={styles.availabilityText}>
@@ -210,23 +212,34 @@ export const MyServicesScreen: React.FC<MyServicesScreenProps> = ({ navigation }
         </TouchableOpacity>
       </View>
 
-      {/* Stats */}
+      {/* Enhanced Stats */}
       <View style={styles.statsContainer}>
         <View style={styles.statItem}>
+          <View style={styles.statIconContainer}>
+            <Ionicons name="briefcase" size={20} color={Colors.primary} />
+          </View>
           <Text style={styles.statValue}>{myServices.length}</Text>
           <Text style={styles.statLabel}>Total Services</Text>
         </View>
+        <View style={styles.statDivider} />
         <View style={styles.statItem}>
-          <Text style={styles.statValue}>
+          <View style={[styles.statIconContainer, { backgroundColor: Colors.successLight }]}>
+            <Ionicons name="checkmark-circle" size={20} color={Colors.success} />
+          </View>
+          <Text style={[styles.statValue, { color: Colors.success }]}>
             {myServices.filter(service => (service as any).availability === 'available').length}
           </Text>
-          <Text style={styles.statLabel}>Available</Text>
+          <Text style={styles.statLabel}>Active</Text>
         </View>
+        <View style={styles.statDivider} />
         <View style={styles.statItem}>
-          <Text style={styles.statValue}>
+          <View style={[styles.statIconContainer, { backgroundColor: Colors.infoLight }]}>
+            <Ionicons name="people" size={20} color={Colors.info} />
+          </View>
+          <Text style={[styles.statValue, { color: Colors.info }]}>
             {myServices.reduce((total, service) => total + ((service as any).bookings_count || 0), 0)}
           </Text>
-          <Text style={styles.statLabel}>Bookings</Text>
+          <Text style={styles.statLabel}>Requests</Text>
         </View>
       </View>
 
@@ -239,11 +252,20 @@ export const MyServicesScreen: React.FC<MyServicesScreenProps> = ({ navigation }
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Ionicons name="briefcase-outline" size={64} color="#ccc" />
-            <Text style={styles.emptyText}>No services created yet</Text>
-            <Text style={styles.emptySubtext}>Start by creating your first service!</Text>
-            <TouchableOpacity style={styles.createServiceButton} onPress={handleCreateNewService}>
-              <Text style={styles.createServiceButtonText}>Create Service</Text>
+            <View style={styles.emptyIconContainer}>
+              <Ionicons name="add-circle" size={64} color={Colors.gray300} />
+            </View>
+            <Text style={styles.emptyTitle}>No services yet</Text>
+            <Text style={styles.emptySubtext}>
+              Start earning by creating your first service{'\n'}and connecting with clients
+            </Text>
+            <TouchableOpacity 
+              style={styles.createServiceButton} 
+              onPress={handleCreateNewService}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="add" size={20} color={Colors.textInverse} style={{ marginRight: 8 }} />
+              <Text style={styles.createServiceButtonText}>Create Your First Service</Text>
             </TouchableOpacity>
           </View>
         }
@@ -255,188 +277,231 @@ export const MyServicesScreen: React.FC<MyServicesScreenProps> = ({ navigation }
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: Colors.background,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: 50,
-    paddingBottom: 20,
-    paddingHorizontal: 20,
-    backgroundColor: '#fff',
+    paddingBottom: Spacing.md,
+    paddingHorizontal: Spacing.md,
+    backgroundColor: Colors.backgroundElevated,
     borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
+    borderBottomColor: Colors.border,
+    ...Shadows.sm,
   },
   backButton: {
-    padding: 8,
+    padding: Spacing.sm,
+    borderRadius: BorderRadius.md,
   },
   headerTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: '#333',
+    fontSize: Typography.xl,
+    fontWeight: Typography.weights.semiBold,
+    color: Colors.textPrimary,
+    letterSpacing: -0.5,
   },
   addButton: {
-    padding: 8,
+    padding: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    backgroundColor: Colors.primary + '15',
   },
   statsContainer: {
     flexDirection: 'row',
-    backgroundColor: '#fff',
-    margin: 20,
-    borderRadius: 12,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 5,
+    backgroundColor: Colors.backgroundElevated,
+    margin: Spacing.md,
+    borderRadius: BorderRadius.xl,
+    padding: Spacing.lg,
+    ...Shadows.md,
   },
   statItem: {
     flex: 1,
     alignItems: 'center',
   },
+  statIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: BorderRadius.full,
+    backgroundColor: Colors.primary + '15',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.sm,
+  },
+  statDivider: {
+    width: 1,
+    backgroundColor: Colors.border,
+    marginHorizontal: Spacing.sm,
+  },
   statValue: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#FF6B35',
-    marginBottom: 4,
+    fontSize: Typography['2xl'],
+    fontWeight: Typography.weights.bold,
+    color: Colors.primary,
+    marginBottom: 2,
+    letterSpacing: -0.5,
   },
   statLabel: {
-    fontSize: 12,
-    color: '#666',
+    fontSize: Typography.xs,
+    color: Colors.textSecondary,
+    fontWeight: Typography.weights.medium,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   listContainer: {
-    paddingHorizontal: 20,
+    paddingHorizontal: Spacing.md,
+    paddingBottom: Spacing.xl,
   },
   serviceCard: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 5,
+    backgroundColor: Colors.backgroundElevated,
+    borderRadius: BorderRadius.lg,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    ...Shadows.sm,
   },
   serviceHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 8,
+    marginBottom: Spacing.sm,
   },
   serviceTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
+    fontSize: Typography.base,
+    fontWeight: Typography.weights.semiBold,
+    color: Colors.textPrimary,
     flex: 1,
-    marginRight: 8,
+    marginRight: Spacing.sm,
+    lineHeight: Typography.base * 1.4,
   },
   serviceActions: {
     flexDirection: 'row',
+    gap: Spacing.xs,
   },
   actionButton: {
-    padding: 4,
-    marginLeft: 8,
+    padding: Spacing.xs,
+    borderRadius: BorderRadius.sm,
   },
   serviceDescription: {
-    fontSize: 14,
-    color: '#666',
-    lineHeight: 18,
-    marginBottom: 12,
+    fontSize: Typography.sm,
+    color: Colors.textSecondary,
+    lineHeight: Typography.sm * 1.5,
+    marginBottom: Spacing.md,
   },
   serviceMeta: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    flexWrap: 'wrap',
+    marginBottom: Spacing.md,
+    gap: Spacing.md,
   },
   servicePrice: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginRight: 16,
+    backgroundColor: Colors.successLight,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+    borderRadius: BorderRadius.md,
   },
   priceText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#2E7D32',
+    fontSize: Typography.sm,
+    fontWeight: Typography.weights.semiBold,
+    color: Colors.success,
     marginLeft: 4,
   },
   serviceLocation: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: Colors.gray100,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+    borderRadius: BorderRadius.md,
   },
   locationText: {
-    fontSize: 12,
-    color: '#666',
+    fontSize: Typography.xs,
+    color: Colors.textSecondary,
     marginLeft: 4,
+    fontWeight: Typography.weights.medium,
   },
   serviceFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    paddingTop: Spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderLight,
   },
   serviceDate: {
-    fontSize: 12,
-    color: '#999',
+    fontSize: Typography.xs,
+    color: Colors.textTertiary,
   },
   availabilityBadge: {
-    backgroundColor: '#f0f8f0',
-    borderRadius: 12,
-    paddingHorizontal: 8,
+    backgroundColor: Colors.successLight,
+    borderRadius: BorderRadius.full,
+    paddingHorizontal: Spacing.sm,
     paddingVertical: 4,
   },
   availabilityText: {
-    fontSize: 10,
-    color: '#2E7D32',
-    fontWeight: '600',
+    fontSize: Typography.xs,
+    color: Colors.success,
+    fontWeight: Typography.weights.semiBold,
   },
   emptyContainer: {
     alignItems: 'center',
-    paddingVertical: 60,
+    paddingVertical: Spacing.xxl,
+    paddingHorizontal: Spacing.lg,
   },
-  emptyText: {
-    fontSize: 18,
-    color: '#666',
-    marginTop: 16,
-    fontWeight: '500',
+  emptyIconContainer: {
+    width: 120,
+    height: 120,
+    borderRadius: BorderRadius.full,
+    backgroundColor: Colors.gray100,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.lg,
+  },
+  emptyTitle: {
+    fontSize: Typography.xl,
+    color: Colors.textPrimary,
+    marginBottom: Spacing.sm,
+    fontWeight: Typography.weights.semiBold,
   },
   emptySubtext: {
-    fontSize: 14,
-    color: '#999',
-    marginTop: 4,
+    fontSize: Typography.base,
+    color: Colors.textSecondary,
     textAlign: 'center',
-    marginBottom: 20,
+    lineHeight: Typography.base * 1.5,
+    marginBottom: Spacing.xl,
+    paddingHorizontal: Spacing.lg,
   },
   createServiceButton: {
-    backgroundColor: '#FF6B35',
-    borderRadius: 8,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
+    backgroundColor: Colors.primary,
+    borderRadius: BorderRadius.lg,
+    paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    ...Shadows.md,
   },
   createServiceButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
+    color: Colors.textInverse,
+    fontSize: Typography.base,
+    fontWeight: Typography.weights.semiBold,
   },
   noticeContainer: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: '#fff3e0',
-    borderRadius: 8,
-    padding: 16,
-    margin: 20,
+    backgroundColor: Colors.warningLight,
+    borderRadius: BorderRadius.lg,
+    padding: Spacing.md,
+    margin: Spacing.md,
+    borderLeftWidth: 4,
+    borderLeftColor: Colors.warning,
   },
   noticeText: {
     flex: 1,
-    fontSize: 14,
-    color: '#e65100',
-    marginLeft: 12,
-    lineHeight: 20,
+    fontSize: Typography.sm,
+    color: Colors.warning + 'DD',
+    marginLeft: Spacing.sm,
+    lineHeight: Typography.sm * 1.5,
   },
 });

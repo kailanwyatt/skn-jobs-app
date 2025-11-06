@@ -14,18 +14,43 @@ interface HeaderProps {
   showGoBack?: boolean;
   title?: string;
   onBackPress?: () => void;
+  showLogo?: boolean; // Option to show/hide logo
 }
 
 export const Header: React.FC<HeaderProps> = ({
   navigation,
   showGoBack = false,
   title,
-  onBackPress
+  onBackPress,
+  showLogo = true,
 }) => {
   const { selectedIsland } = useApp();
 
+  const handleLogoPress = () => {
+    // Navigate to home/main tab
+    if (navigation) {
+      navigation.navigate('MainTabs', { screen: 'Home' });
+    }
+  };
+
   return (
     <View style={styles.header}>
+      {/* Left side: Logo icon (Facebook-style) */}
+      {showLogo && !showGoBack && (
+        <TouchableOpacity 
+          style={styles.logoContainer}
+          onPress={handleLogoPress}
+          activeOpacity={0.7}
+        >
+          <Image 
+            source={require('../../assets/icon.png')} 
+            style={styles.logoIcon}
+            resizeMode="contain"
+          />
+        </TouchableOpacity>
+      )}
+
+      {/* Back button (if needed) */}
       {showGoBack && (
         <TouchableOpacity 
           style={styles.goBackButton}
@@ -35,7 +60,8 @@ export const Header: React.FC<HeaderProps> = ({
         </TouchableOpacity>
       )}
       
-      <View style={[styles.content, showGoBack && styles.contentWithBack]}>
+      {/* Center/Right: Title or Location */}
+      <View style={[styles.content, showGoBack && styles.contentWithBack, showLogo && !showGoBack && styles.contentWithLogo]}>
         {title ? (
           <Text style={styles.title}>{title}</Text>
         ) : (
@@ -63,6 +89,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     backgroundColor: '#fff',
     paddingTop: 10,
+    minHeight: 50,
+  },
+  logoContainer: {
+    marginRight: 12,
+    padding: 4,
+  },
+  logoIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 8, // Slightly rounded for modern look
   },
   goBackButton: {
     padding: 8,
@@ -74,6 +110,10 @@ const styles = StyleSheet.create({
   },
   contentWithBack: {
     alignItems: 'flex-start',
+  },
+  contentWithLogo: {
+    alignItems: 'flex-start',
+    marginLeft: 0,
   },
   title: {
     fontSize: 18,

@@ -17,6 +17,8 @@ import { IslandToggle } from '../components/IslandToggle';
 import { Header } from '../components/Header';
 import { SearchSection } from '../components/SearchSection';
 import { formatBudgetForDisplay } from '../utils/budgetUtils';
+import { formatDateWithFallback } from '../utils/dateUtils';
+import { useIsTablet, getGridColumns } from '../utils/responsiveUtils';
 
 interface CategoryDetailsScreenProps {
   navigation: any;
@@ -37,7 +39,9 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
   const [categoryJobs, setCategoryJobs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const itemsPerPage = 10;
+  const { isTablet, isLargeTablet, width: screenWidth } = useIsTablet();
+  const gridColumns = getGridColumns(screenWidth);
+  const itemsPerPage = isTablet ? (isLargeTablet ? 12 : 9) : 10;
 
   const category = categories.find(cat => cat.id.toString() === categoryId.toString());
   const categoryName = category?.name.replace(/&amp;/g, '&');
@@ -360,25 +364,114 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
               <Text style={styles.viewAllText}>View all</Text>
             </TouchableOpacity>
           </View>
-          {paginatedItems.map((item) => (
-            <TouchableOpacity
-              key={item.id}
-              style={styles.itemCard}
-              onPress={() => {
-                // Check if it's a job or service based on properties
-                if ('budget' in item) {
-                  navigation.navigate('JobDetails', { 
-                    jobId: item.id,
-                    jobTitle: item.title 
-                  });
-                } else {
-                  navigation.navigate('ServiceDetails', { 
-                    serviceId: item.id,
-                    serviceTitle: item.title 
-                  });
-                }
-              }}
-            >
+          {isTablet ? (
+            <View style={[styles.itemsGrid, {
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              gap: 16,
+            }]}>
+              {paginatedItems.map((item) => (
+                <TouchableOpacity
+                  key={item.id}
+                  style={[styles.itemCard, {
+                    width: `${100 / gridColumns}%`,
+                    minWidth: 280,
+                    maxWidth: isLargeTablet ? '32%' : '48%',
+                  }]}
+                  onPress={() => {
+                    // Check if it's a job or service based on properties
+                    if ('budget' in item) {
+                      navigation.navigate('JobDetails', { 
+                        jobId: item.id,
+                        jobTitle: item.title 
+                      });
+                    } else {
+                      navigation.navigate('ServiceDetails', { 
+                        serviceId: item.id,
+                        serviceTitle: item.title 
+                      });
+                    }
+                  }}
+                >
+                  <View style={styles.itemContent}>
+                    <View style={styles.itemHeader}>
+                      <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
+                      <View style={styles.itemTypeBadge}>
+                        <Text style={styles.itemTypeText}>
+                          {'budget' in item ? 'Job' : 'Service'}
+                        </Text>
+                      </View>
+                    </View>
+                    
+                    {/* Category */}
+                    {item.categories && item.categories.length > 0 && (
+                      <View style={styles.categoryContainer}>
+                        <Ionicons name="pricetag-outline" size={12} color="#666" />
+                        <Text style={styles.categoryText}>
+                          {item.categories[0].name}
+                        </Text>
+                      </View>
+                    )}
+                    
+                    <Text style={styles.itemDescription} numberOfLines={2}>{String(item.description || '')}</Text>
+                    <View style={styles.itemMeta}>
+                      <View style={styles.itemMetaItem}>
+                        <Text style={styles.itemPrice}>
+                          {'budget' in item 
+                            ? `Budget: ${formatBudgetForDisplay((item as any).budget)}` 
+                            : `From $${String((item as any).price || 0)}`
+                          }
+                        </Text>
+                      </View>
+                      <View style={styles.itemMetaItem}>
+                        <Text style={styles.itemLocation}>
+                          {item.location === 'both' ? 'Both Islands' : 
+                           item.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={styles.itemFooter}>
+                      <View style={styles.itemFooterItem}>
+                        <Text style={styles.itemDate}>
+                          {formatDateWithFallback((item as any).created_at)}
+                        </Text>
+                      </View>
+                      <View style={styles.itemFooterItem}>
+                        {'budget' in item ? (
+                          <View style={styles.applicationsBadge}>
+                            <Text style={styles.applicationsText}>{String((item as any).applications_count || 0)} applications</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    </View>
+                  </View>
+                  {item.images && item.images.length > 0 && (
+                    <Image source={{ uri: item.images[0] }} style={styles.itemImage} />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </View>
+          ) : (
+            <>
+              {paginatedItems.map((item) => (
+                <TouchableOpacity
+                  key={item.id}
+                  style={styles.itemCard}
+                  onPress={() => {
+                    // Check if it's a job or service based on properties
+                    if ('budget' in item) {
+                      navigation.navigate('JobDetails', { 
+                        jobId: item.id,
+                        jobTitle: item.title 
+                      });
+                    } else {
+                      navigation.navigate('ServiceDetails', { 
+                        serviceId: item.id,
+                        serviceTitle: item.title 
+                      });
+                    }
+                  }}
+                >
               <View style={styles.itemContent}>
                 <View style={styles.itemHeader}>
                   <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
@@ -419,7 +512,7 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
                 <View style={styles.itemFooter}>
                   <View style={styles.itemFooterItem}>
                     <Text style={styles.itemDate}>
-                      {new Date((item as any).created_at || Date.now()).toLocaleDateString()}
+                      {formatDateWithFallback((item as any).created_at)}
                     </Text>
                   </View>
                   <View style={styles.itemFooterItem}>
@@ -436,6 +529,8 @@ export const CategoryDetailsScreen: React.FC<CategoryDetailsScreenProps> = ({
               )}
             </TouchableOpacity>
           ))}
+          </>
+        )}
         </View>
       )}
 
@@ -679,6 +774,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#666',
     marginLeft: 4,
+  },
+  itemsGrid: {
+    // Grid layout for tablets
   },
   itemCard: {
     backgroundColor: '#fff',

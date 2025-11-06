@@ -1,7 +1,7 @@
 // API Configuration - Hardcoded for production
 export const API_CONFIG = {
-  BASE_URL: 'https://sknjobs.com/wp-json/skn-jobs/v1',
-  JWT_AUTH_URL: 'https://sknjobs.com/wp-json/jwt-auth/v1',
+  BASE_URL: 'http://localhost:10052/wp-json/skn-jobs/v1',
+  JWT_AUTH_URL: 'http://localhost:10052/wp-json/jwt-auth/v1',
   TIMEOUT: 10000,
   IS_DEV: false,
   APP_NAME: 'SKN Jobs',
@@ -94,6 +94,9 @@ export const API_ENDPOINTS = {
     JOB: '/categories/jobs',
   },
   SEARCH: '/search',
+  PROMO_BANNERS: {
+    LIST: '/promo-banners',
+  },
   CHAT: {
     CONVERSATIONS: '/chat/conversations',
     MESSAGES: (conversationId: string) => `/chat/conversations/${conversationId}/messages`,
@@ -104,11 +107,10 @@ export const API_ENDPOINTS = {
     BAN_USER: (jobId: string, userId: string) => `/jobs/${jobId}/ban-user/${userId}`,
     UNBAN_USER: (jobId: string, userId: string) => `/jobs/${jobId}/unban-user/${userId}`,
   },
-  // TODO: Implement notification endpoints in WordPress plugin
-  // NOTIFICATIONS: {
-  //   LIST: '/notifications',
-  //   MARK_READ: (id: string) => `/notifications/${id}/read`,
-  // },
+  NOTIFICATIONS: {
+    LIST: '/notifications',
+    MARK_READ: (id: string) => `/notifications/${id}/read`,
+  },
 };
 
 export default API_CONFIG;

@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useApp } from '../contexts/AppContext';
 import { ImageModal } from '../components/ImageModal';
+import { formatJoinedDate, formatDateWithFallback } from '../utils/dateUtils';
 
 const { width } = Dimensions.get('window');
 
@@ -211,7 +212,7 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
                   {job.client.jobs_count || 0} jobs posted
                 </Text>
                 <Text style={styles.clientJoined}>
-                  Joined {job.client.joined_date ? new Date(job.client.joined_date).toLocaleDateString() : 'Unknown'}
+                  {formatJoinedDate(job.client.joined_date)}
                 </Text>
               </View>
             </View>
@@ -225,14 +226,14 @@ export const JobDetailsScreen: React.FC<JobDetailsScreenProps> = ({
             <View style={styles.detailItem}>
               <Text style={styles.detailLabel}>Posted</Text>
               <Text style={styles.detailValue}>
-                {new Date(job.created_at).toLocaleDateString()}
+                {formatDateWithFallback(job.created_at)}
               </Text>
             </View>
             {job.deadline && (
               <View style={styles.detailItem}>
                 <Text style={styles.detailLabel}>Deadline</Text>
                 <Text style={styles.detailValue}>
-                  {new Date(job.deadline).toLocaleDateString()}
+                  {formatDateWithFallback(job.deadline)}
                 </Text>
               </View>
             )}

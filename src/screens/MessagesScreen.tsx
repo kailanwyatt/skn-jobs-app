@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
+import { formatDateWithFallback, formatRelativeTime } from '../utils/dateUtils';
 
 // Utility function to decode HTML entities
 const decodeHtmlEntities = (text: string): string => {
@@ -64,14 +65,11 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({ navigation }) =>
   }, [isAuthenticated]);
 
   const formatTime = (timestamp: string) => {
-    const date = new Date(timestamp);
-    const now = new Date();
-    const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
+    if (!timestamp) return 'Just now';
     
-    if (diffInMinutes < 1) return 'Just now';
-    if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
-    if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}h ago`;
-    return date.toLocaleDateString();
+    // Use relative time for recent messages, otherwise use formatted date
+    const formatted = formatRelativeTime(timestamp);
+    return formatted || 'Just now';
   };
 
   const handleConversationPress = (conversation: any) => {

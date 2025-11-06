@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../contexts/AppContext';
 import { StorageService } from '../services/storage';
+import { formatDateWithFallback } from '../utils/dateUtils';
 
 // Utility function to decode HTML entities
 const decodeHtmlEntities = (text: string): string => {
@@ -223,7 +224,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
         </View>
         <View style={styles.statItem}>
           <Text style={styles.statValue}>
-            {user.registered_date ? new Date(user.registered_date).toLocaleDateString() : 'N/A'}
+            {formatDateWithFallback(user.registered_date)}
           </Text>
           <Text style={styles.statLabel}>Joined</Text>
         </View>

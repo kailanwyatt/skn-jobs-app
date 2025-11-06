@@ -16,6 +16,8 @@ import { useApp } from '../contexts/AppContext';
 import { IslandToggle } from '../components/IslandToggle';
 import { SearchSection } from '../components/SearchSection';
 import { Header } from '../components/Header';
+import { formatJoinedDate } from '../utils/dateUtils';
+import { useIsTablet, getGridColumns } from '../utils/responsiveUtils';
 
 // Utility function to decode HTML entities
 const decodeHtmlEntities = (text: string): string => {
@@ -35,7 +37,9 @@ interface WorkersScreenProps {
 export const WorkersScreen: React.FC<WorkersScreenProps> = ({ navigation }) => {
   const { selectedIsland, users, loading } = useApp();
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const { isTablet, isLargeTablet, width: screenWidth } = useIsTablet();
+  const gridColumns = getGridColumns(screenWidth);
+  const itemsPerPage = isTablet ? (isLargeTablet ? 12 : 9) : 10;
 
   const filteredWorkers = users.filter(user => {
     const matchesIsland = selectedIsland === 'both' || 
@@ -84,7 +88,7 @@ export const WorkersScreen: React.FC<WorkersScreenProps> = ({ navigation }) => {
         </View>
         <View style={styles.workerFooter}>
           <Text style={styles.joinedDate}>
-            Joined {new Date(item.registered_date).toLocaleDateString()}
+            {formatJoinedDate(item.registered_date)}
           </Text>
           <TouchableOpacity style={styles.contactButton}>
             <Text style={styles.contactButtonText}>Contact</Text>
@@ -188,44 +192,97 @@ export const WorkersScreen: React.FC<WorkersScreenProps> = ({ navigation }) => {
             <Text style={styles.loadingText}>Loading service providers...</Text>
           </View>
         ) : paginatedWorkers.length > 0 ? (
-          paginatedWorkers.map((worker) => (
-            <TouchableOpacity
-              key={worker.id}
-              style={styles.workerCard}
-              onPress={() => navigation.navigate('VendorProfile', { 
-                vendorId: worker.id,
-                vendorName: worker.display_name
-              })}
-            >
-              <Image 
-                source={{ uri: worker.avatar_url || 'https://via.placeholder.com/60' }} 
-                style={styles.workerImage} 
-              />
-              <View style={styles.workerContent}>
-                <Text style={styles.workerName}>{decodeHtmlEntities(String(worker.display_name || ''))}</Text>
-                <Text style={styles.workerBio} numberOfLines={2}>
-                  {decodeHtmlEntities(String(worker.bio || 'No bio available'))}
-                </Text>
-                <View style={styles.workerMeta}>
-                  <View style={styles.workerLocation}>
-                    <Ionicons name="location-outline" size={14} color="#666" />
-                    <Text style={styles.locationText}>
-                      {worker.location === 'both' ? 'Both Islands' : 
-                       worker.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
+          isTablet ? (
+            <View style={[styles.workersGrid, {
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              gap: 16,
+            }]}>
+              {paginatedWorkers.map((worker) => (
+                <TouchableOpacity
+                  key={worker.id}
+                  style={[styles.workerCard, {
+                    width: `${100 / gridColumns}%`,
+                    minWidth: 280,
+                    maxWidth: isLargeTablet ? '32%' : '48%',
+                  }]}
+                  onPress={() => navigation.navigate('VendorProfile', { 
+                    vendorId: worker.id,
+                    vendorName: worker.display_name
+                  })}
+                >
+                  <Image 
+                    source={{ uri: worker.avatar_url || 'https://via.placeholder.com/60' }} 
+                    style={styles.workerImage} 
+                  />
+                  <View style={styles.workerContent}>
+                    <Text style={styles.workerName}>{decodeHtmlEntities(String(worker.display_name || ''))}</Text>
+                    <Text style={styles.workerBio} numberOfLines={2}>
+                      {decodeHtmlEntities(String(worker.bio || 'No bio available'))}
                     </Text>
+                    <View style={styles.workerMeta}>
+                      <View style={styles.workerLocation}>
+                        <Ionicons name="location-outline" size={14} color="#666" />
+                        <Text style={styles.locationText}>
+                          {worker.location === 'both' ? 'Both Islands' : 
+                           worker.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={styles.workerFooter}>
+                      <Text style={styles.joinedDate}>
+                        {formatJoinedDate(worker.registered_date)}
+                      </Text>
+                      <TouchableOpacity style={styles.contactButton}>
+                        <Text style={styles.contactButtonText}>Contact</Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
-                </View>
-                <View style={styles.workerFooter}>
-                  <Text style={styles.joinedDate}>
-                    Joined {new Date(worker.registered_date).toLocaleDateString()}
-                  </Text>
-                  <TouchableOpacity style={styles.contactButton}>
-                    <Text style={styles.contactButtonText}>Contact</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </TouchableOpacity>
-          ))
+                </TouchableOpacity>
+              ))}
+            </View>
+          ) : (
+            <>
+              {paginatedWorkers.map((worker) => (
+                <TouchableOpacity
+                  key={worker.id}
+                  style={styles.workerCard}
+                  onPress={() => navigation.navigate('VendorProfile', { 
+                    vendorId: worker.id,
+                    vendorName: worker.display_name
+                  })}
+                >
+                  <Image 
+                    source={{ uri: worker.avatar_url || 'https://via.placeholder.com/60' }} 
+                    style={styles.workerImage} 
+                  />
+                  <View style={styles.workerContent}>
+                    <Text style={styles.workerName}>{decodeHtmlEntities(String(worker.display_name || ''))}</Text>
+                    <Text style={styles.workerBio} numberOfLines={2}>
+                      {decodeHtmlEntities(String(worker.bio || 'No bio available'))}
+                    </Text>
+                    <View style={styles.workerMeta}>
+                      <View style={styles.workerLocation}>
+                        <Ionicons name="location-outline" size={14} color="#666" />
+                        <Text style={styles.locationText}>
+                          {worker.location === 'both' ? 'Both Islands' : 
+                           worker.location === 'st_kitts' ? 'St. Kitts' : 'Nevis'}
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={styles.workerFooter}>
+                      <Text style={styles.joinedDate}>
+                        {formatJoinedDate(worker.registered_date)}
+                      </Text>
+                      <TouchableOpacity style={styles.contactButton}>
+                        <Text style={styles.contactButtonText}>Contact</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </>
+          )
         ) : (
           <View style={styles.noResultsContainer}>
             <Ionicons name="people-outline" size={50} color="#ccc" />
